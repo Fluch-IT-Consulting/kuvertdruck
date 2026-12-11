@@ -23,6 +23,7 @@ data class Settings(
     @SerialName("standardprofil") @EncodeDefault(EncodeDefault.Mode.NEVER) val defaultProfile: String? = null,
     @SerialName("standardformat") @EncodeDefault(EncodeDefault.Mode.NEVER) val defaultFormat: String? = null,
     @SerialName("profile") val profiles: Map<String, Druckerprofil> = emptyMap(),
+    @SerialName("formate") val formats: Map<String, FormatEntry> = emptyMap(),
 )
 
 @Serializable

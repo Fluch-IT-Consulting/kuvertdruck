@@ -73,7 +73,7 @@ Mal genügt es, die Voreinstellung „Kuvert“ zu wählen.
 
 ## Einstellungen
 
-Profile und eingemessene Formate stehen in
+Profile, eingemessene und eigene Kuvertformate stehen in
 `~/.config/kuvertdruck/kuvertdruck.yaml`, oder in
 `$XDG_CONFIG_HOME/kuvertdruck/kuvertdruck.yaml`, wenn die Variable einen
 absoluten Pfad nennt. Die Kommandos schreiben die Datei; von Hand geändert
@@ -97,6 +97,30 @@ profile:
 Ohne `--profil` gilt das Standardprofil, ohne `--kuvert` das Standardformat
 (`standardformat`, nur von Hand gesetzt), sonst das einzige eingemessene Format
 des Profils.
+
+### Eigene Kuvertformate
+
+`kuvertdruck formate` nennt die eingebauten Kuvertformate DL, C6, C6/5, C5 und
+B6 mit Maßen und Markenlage. Eigene stehen mit Namen in den Einstellungen; unter
+dem Namen eines eingebauten lässt sich dessen Markenlage überschreiben. Die
+Markenlage misst in Leserichtung vom rechten und vom oberen Rand des Kuverts.
+
+```yaml
+formate:
+  Karte:
+    breite: 180
+    hoehe: 120
+    markenlage:
+      rechts: 20
+      oben: 53
+  DL:
+    markenlage:
+      rechts: 20
+      oben: 40
+```
+
+Danach lässt sich `Karte` wie jedes andere Format mit `profil format`
+eintragen und einmessen.
 
 ## Bauen
 

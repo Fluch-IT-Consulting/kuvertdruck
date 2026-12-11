@@ -48,6 +48,20 @@ eingetragen ist.
   Punkten, gezeichnet als ein geschlossener Pfad.
 - **Beleg**: #9, `druckseite/Testseite.kt` 9.38 → 10.0.
 
+### Prüfung in den Eintrag, fehlende Angaben einzeln abfangen
+
+- **Befund**: Complex Method (`ownFormat`, cc = 11) mit Complex Conditional
+  (`a == null || b == null || c == null`, dazu eine Kette von Bereichsprüfungen).
+- **Bedingungen**: Eine Funktion baut aus einem Eintrag der Einstellungen ein
+  Fachobjekt und prüft dabei Vollständigkeit und Wertebereiche zugleich.
+- **Grenzen**: Die Bereichsprüfung im `init` des serialisierbaren Eintrags
+  greift schon beim Lesen der Datei; Tests, die den Eintrag von Hand bauen,
+  sehen dann `IllegalArgumentException` statt der Meldung des Katalogs.
+- **Mechanismus**: Wertebereiche als `require` in den `init` des Eintrags, wie
+  beim Versatz; jede fehlende Angabe mit `?: incomplete(name)`, einer Funktion,
+  die `Nothing` liefert.
+- **Beleg**: #11, `settings/Formats.kt` 8.81 → 10.0.
+
 ## Bleibende Befunde
 
 ### Überschreibungen von PDFBox' `PDFGraphicsStreamEngine`
