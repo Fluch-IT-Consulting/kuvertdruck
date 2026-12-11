@@ -5,10 +5,10 @@ plugins {
     application
 }
 
-// Benennt das Release-Archiv (kuvertdruck-0.1.0.zip) und damit die URL, auf die
+// Benennt das Release-Archiv (kuvertdruck-0.1.1.zip) und damit die URL, auf die
 // die Homebrew-Formel zeigt. Hier und nicht aus dem Git-Tag, damit der Build
 // nicht von der Historie abhängt.
-version = "0.1.0"
+version = "0.1.1"
 
 kotlin {
     jvmToolchain(21)
