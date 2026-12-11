@@ -33,10 +33,13 @@ class EinmessenTest : FunSpec({
     }
 
     test("misst das Kuvert anders als sein Format, warnt es mit dem vermuteten Maß") {
-        sizeWarnings(dl, FrameDistances(10.0, 10.0, 9.0, 9.0)) shouldBe
-            listOf("Das Kuvert ist vermutlich 108 statt 110 mm hoch.")
-        sizeWarnings(dl, FrameDistances(12.0, 10.0, 10.0, 10.0)) shouldBe
-            listOf("Das Kuvert ist vermutlich 222 statt 220 mm breit.")
+        val lower = sizeWarnings(dl, FrameDistances(10.0, 10.0, 9.0, 9.0))
+        val wider = sizeWarnings(dl, FrameDistances(12.0, 10.0, 10.0, 10.0))
+
+        lower shouldBe listOf(SizeWarning(Dimension.HEIGHT, 110.0, 108.0))
+        lower.single().message shouldBe "Das Kuvert ist vermutlich 108 statt 110 mm hoch."
+        wider shouldBe listOf(SizeWarning(Dimension.WIDTH, 220.0, 222.0))
+        wider.single().message shouldBe "Das Kuvert ist vermutlich 222 statt 220 mm breit."
     }
 
     test("bis 1 mm Abweichung keine Warnung") {

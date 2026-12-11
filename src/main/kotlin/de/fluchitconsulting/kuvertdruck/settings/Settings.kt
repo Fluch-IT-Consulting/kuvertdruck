@@ -2,7 +2,8 @@ package de.fluchitconsulting.kuvertdruck.settings
 
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.Versatz
-import de.fluchitconsulting.kuvertdruck.printer.requireLpValue
+import de.fluchitconsulting.kuvertdruck.printer.LP_VALUE_RULE
+import de.fluchitconsulting.kuvertdruck.printer.isLpValue
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -44,6 +45,8 @@ data class Druckerprofil(
         requireLpValue("papiersorte", mediaType)
     }
 }
+
+private fun requireLpValue(key: String, value: String) = require(isLpValue(value)) { "$key: „$value“ $LP_VALUE_RULE" }
 
 /** Wie das Kuvert auf der Druckseite liegt (ADR-0001); bisher nur mittig. */
 @Serializable

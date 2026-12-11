@@ -36,7 +36,7 @@ class EinmessenCommand(private val environment: Environment) : CoreCliktCommand(
         val chosen = selection.select(environment)
         val format = chosen.placement.format
         val measured = FrameDistances(left, right, top, bottom)
-        sizeWarnings(format, measured).forEach { echo("Warnung: $it", err = true) }
+        sizeWarnings(format, measured).forEach { echo("Warnung: ${it.message}", err = true) }
         val old = chosen.placement.versatz
         val new = old.corrected(measured)
         environment.settingsFile.update { it.withVersatz(chosen.profileName, format.name, new) }

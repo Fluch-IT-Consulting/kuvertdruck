@@ -114,19 +114,28 @@ class KuvertPlacementTest : FunSpec({
     test("ein DL mit der langen Kante voraus passt nicht ins Fach") {
         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
 
-        KuvertPlacement(dl, Einzug.TOP).trayProblem()!! shouldContain "220 mm breit"
+        val problem = KuvertPlacement(dl, Einzug.TOP).trayProblem()
+
+        problem shouldBe PlacementProblem.TooWideForTray(dl, Einzug.TOP, 220.0)
+        problem!!.message shouldContain "220 mm breit"
     }
 
     test("ein Kuvert, das in Einzugsrichtung länger ist als die A4-Seite, passt nicht") {
         val long = Kuvertformat("Lang", 320.0, 110.0, Markenlage(20.0, 43.0))
 
-        KuvertPlacement(long, Einzug.LEFT).trayProblem()!! shouldContain "länger als die A4-Seite"
+        val problem = KuvertPlacement(long, Einzug.LEFT).trayProblem()
+
+        problem shouldBe PlacementProblem.LongerThanPage(long, Einzug.LEFT, 320.0)
+        problem!!.message shouldContain "länger als die A4-Seite"
     }
 
     test("eine Marke, die nicht aufs Kuvert passt, ist ein Problem") {
         val small = Kuvertformat("Klein", 100.0, 60.0, Markenlage(20.0, 20.0))
 
-        KuvertPlacement(small, Einzug.RIGHT).problems(90.0, 47.0).single() shouldContain "passt mit der Markenlage"
+        val problem = KuvertPlacement(small, Einzug.RIGHT).problems(90.0, 47.0).single()
+
+        problem shouldBe PlacementProblem.MarkeOffKuvert(small, 90.0, 47.0)
+        problem.message shouldContain "passt mit der Markenlage"
     }
 
     test("ein Versatz, der die Marke von der Seite schiebt, ist ein Problem") {
@@ -134,6 +143,7 @@ class KuvertPlacementTest : FunSpec({
 
         val problems = KuvertPlacement(c6, Einzug.TOP, Versatz(xMm = 60.0)).problems(90.0, 47.0)
 
-        problems.single() shouldContain "außerhalb der A4-Seite"
+        problems shouldBe listOf(PlacementProblem.MarkeOffPage)
+        problems.single().message shouldContain "außerhalb der A4-Seite"
     }
 })
