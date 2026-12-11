@@ -5,7 +5,6 @@ import com.github.ajalt.clikt.core.CoreCliktCommand
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.types.path
-import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
 import de.fluchitconsulting.kuvertdruck.printer.Cups
 
 /** Ein Unterkommando je Art von Ergebnis: Dieses hinterlässt keine Datei, sondern einen Druckauftrag (#7). */
@@ -19,7 +18,7 @@ class PrintCommand(private val environment: Environment) : CoreCliktCommand(name
 
     override fun run() {
         val chosen = selection.select(environment)
-        val druckseiten = druckseiten(bogen, chosen.placement, number)
+        val druckseiten = druckseitenFrom(bogen, chosen.placement, number)
         Cups(environment.runner).print(druckseiten.pdf, chosen.printJob())
         druckseiten.pages.forEach { echo(druckseiteLine(it)) }
         echo(insertHint(chosen))

@@ -10,6 +10,7 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
 import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.nio.file.Path
 
 /**
@@ -136,6 +137,8 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0, val rotat
         }
         return document
     }
+
+    fun bytes(): ByteArray = toPdf().use { document -> ByteArrayOutputStream().also { document.save(it) }.toByteArray() }
 
     fun saveTo(path: Path): Path {
         toPdf().use { it.save(path.toFile()) }

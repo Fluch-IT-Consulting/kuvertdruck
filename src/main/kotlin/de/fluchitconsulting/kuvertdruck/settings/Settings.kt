@@ -2,6 +2,7 @@ package de.fluchitconsulting.kuvertdruck.settings
 
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.Versatz
+import de.fluchitconsulting.kuvertdruck.printer.requireLpValue
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -38,19 +39,11 @@ data class Druckerprofil(
     @SerialName("formate") val formats: Map<String, EingemessenesFormat> = emptyMap(),
 ) {
     init {
-        requireCupsValue("drucker", printer)
-        requireCupsValue("fach", tray)
-        requireCupsValue("papiersorte", mediaType)
+        requireLpValue("drucker", printer)
+        requireLpValue("fach", tray)
+        requireLpValue("papiersorte", mediaType)
     }
 }
-
-private fun requireCupsValue(key: String, value: String) =
-    require(value.isNotBlank() && !value.startsWith("-") && value.none { it.isWhitespace() || it in CUPS_SEPARATORS }) {
-        "$key: „$value“ darf weder leer sein noch mit - beginnen noch Leerzeichen oder ${CUPS_SEPARATORS.joinToString(" ")} enthalten."
-    }
-
-/** `lp -o` zerlegt seine Werte an diesen Zeichen; aus „Manual Feed“ würden zwei Optionen. */
-private val CUPS_SEPARATORS = setOf('"', '\'', '=', ',', '\\')
 
 /** Wie das Kuvert auf der Druckseite liegt (ADR-0001); bisher nur mittig. */
 @Serializable

@@ -13,7 +13,6 @@ import de.fluchitconsulting.kuvertdruck.kuvert.Markenlage
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
-import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -27,8 +26,6 @@ import java.awt.geom.AffineTransform
 import java.awt.geom.Point2D
 import java.awt.geom.Rectangle2D
 import java.awt.image.BufferedImage
-import java.nio.file.Path
-import kotlin.io.path.writeText
 
 private const val DPI = 150f
 private const val SCALE = DPI / 72.0
@@ -85,10 +82,8 @@ private fun Druckseiten.load(): PDDocument = Loader.loadPDF(pdf)
 
 class DruckseitenTest : FunSpec({
 
-    fun saved(bogen: TestBogen): Path = bogen.saveTo(tempdir().toPath().resolve("bogen.pdf"))
-
     fun druckseitenOf(bogen: TestBogen, placement: KuvertPlacement = KuvertPlacement(dl, Einzug.RIGHT), number: Int? = null) =
-        druckseiten(saved(bogen), placement, number)
+        druckseiten(bogen.bytes(), placement, number)
 
     context("die Druckseite trägt den Inhalt der Marke vollständig und nichts von den Schnittmarken") {
         withData(
@@ -177,24 +172,19 @@ class DruckseitenTest : FunSpec({
 
     context("ein Bogen, aus dem keine Druckseiten werden, ist ein Fehler mit Meldung für den Benutzer") {
         test("eine Datei, die kein PDF ist") {
-            val text = tempdir().toPath().resolve("text.pdf").also { it.writeText("kein PDF") }
-
-            shouldThrow<DruckseitenException> { druckseiten(text, KuvertPlacement(dl, Einzug.RIGHT)) }.message shouldContain
-                "$text ist kein lesbares PDF"
+            shouldThrow<DruckseitenException> {
+                druckseiten("kein PDF".toByteArray(), KuvertPlacement(dl, Einzug.RIGHT))
+            }.message shouldContain "Der Bogen ist kein lesbares PDF"
         }
 
         test("ein Bogen ohne Schnittmarken") {
-            val bogen = saved(TestBogen(emptyList()))
-
-            shouldThrow<DruckseitenException> { druckseiten(bogen, KuvertPlacement(dl, Einzug.RIGHT)) }.message shouldBe
-                "$bogen trägt keine Schnittmarken und damit keine Marke."
+            shouldThrow<DruckseitenException> { druckseitenOf(TestBogen(emptyList())) }.message shouldBe
+                "Der Bogen trägt keine Schnittmarken und damit keine Marke."
         }
 
         test("eine Nummer hinter der letzten Marke nennt die Anzahl") {
-            val bogen = saved(TestBogen.sideBySide())
-
-            shouldThrow<DruckseitenException> { druckseiten(bogen, KuvertPlacement(dl, Einzug.RIGHT), 3) }.message shouldBe
-                "Marke 3 gibt es nicht; $bogen trägt 2."
+            shouldThrow<DruckseitenException> { druckseitenOf(TestBogen.sideBySide(), number = 3) }.message shouldBe
+                "Marke 3 gibt es nicht; der Bogen trägt 2."
         }
 
         test("eine gedrehte Seite") {

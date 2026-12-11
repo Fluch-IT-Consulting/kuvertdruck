@@ -6,11 +6,16 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import de.fluchitconsulting.kuvertdruck.druckseite.Druckseite
+import de.fluchitconsulting.kuvertdruck.druckseite.Druckseiten
+import de.fluchitconsulting.kuvertdruck.druckseite.DruckseitenException
+import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
+import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.printer.PrintJob
 import de.fluchitconsulting.kuvertdruck.settings.Selection
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import kotlin.io.path.readBytes
 import kotlin.io.path.writeBytes
 
 /** Welches Druckerprofil und welches Kuvertformat ein Aufruf nimmt. */
@@ -22,6 +27,16 @@ class SelectionOptions : OptionGroup("Profil und Kuvert") {
     )
 
     fun select(environment: Environment): Selection = environment.settingsFile.select(profile, format)
+}
+
+/** Die Druckseiten aus der Datei [bogen]; scheitern sie, nennt die Meldung die Datei. */
+internal fun druckseitenFrom(bogen: Path, placement: KuvertPlacement, number: Int?): Druckseiten {
+    val pdf = bogen.readBytes()
+    return try {
+        druckseiten(pdf, placement, number)
+    } catch (e: DruckseitenException) {
+        throw DruckseitenException("${e.message} Bogen: $bogen")
+    }
 }
 
 internal fun druckseiteLine(page: Druckseite): String =

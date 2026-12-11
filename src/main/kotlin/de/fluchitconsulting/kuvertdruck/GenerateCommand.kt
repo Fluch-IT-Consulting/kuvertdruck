@@ -7,7 +7,6 @@ import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
-import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
 import de.fluchitconsulting.kuvertdruck.printer.Viewer
 import de.fluchitconsulting.kuvertdruck.printer.printDialogHint
 import java.nio.file.Files
@@ -36,7 +35,7 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
         val viewer = Viewer(environment.runner, environment.osName)
         // Vor dem Schreiben: Auf einem System ohne Betrachter soll --zeigen gar nicht erst anfangen.
         if (show) viewer.requireSupported()
-        val druckseiten = druckseiten(bogen, placement, number)
+        val druckseiten = druckseitenFrom(bogen, placement, number)
         saveReplacing(druckseiten.pdf, target)
         echo(target.toString())
         druckseiten.pages.forEach { echo(druckseiteLine(it)) }
