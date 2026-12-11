@@ -47,7 +47,8 @@ class ProbedruckTest : FunSpec({
                             found.heightMm shouldBe (wanted.heightMm plusOrMinus 0.5)
                         }
                         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
-                        druckseiten(pdf, marken, KuvertPlacement(dl, Einzug.RIGHT)).use { it.numberOfPages shouldBe marken.size }
+                        druckseiten(probedruck.pdf, KuvertPlacement(dl, Einzug.RIGHT)).pages.map { it.empfaenger } shouldBe
+                            expected.marken.map { it.empfaenger }
                     }
                 }
             }

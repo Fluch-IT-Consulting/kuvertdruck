@@ -1,7 +1,6 @@
 package de.fluchitconsulting.kuvertdruck
 
 import de.fluchitconsulting.kuvertdruck.bogen.GridSlot
-import de.fluchitconsulting.kuvertdruck.bogen.Marke
 import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
@@ -31,11 +30,6 @@ fun workspace(directory: Path): Environment {
         """.trimIndent(),
     )
     return testEnvironment(directory)
-}
-
-fun TestBogen.saveTo(path: Path): Path {
-    toPdf().use { it.save(path.toFile()) }
-    return path
 }
 
 class GenerateCommandTest : FunSpec({
@@ -92,16 +86,6 @@ class GenerateCommandTest : FunSpec({
         result.out shouldBe ""
         result.err shouldContain "keine Schnittmarken"
         directory.resolve("leer.kuvert.pdf").exists() shouldBe false
-    }
-
-    test("eine Datei, die kein PDF ist, wird abgelehnt") {
-        val directory = tempdir().toPath()
-        val text = directory.resolve("text.pdf").also { it.writeText("kein PDF") }
-
-        val result = runCli(workspace(directory), "erzeuge", text.toString())
-
-        result.exitCode shouldBe 1
-        result.err shouldContain "kein lesbares PDF"
     }
 
     test("ohne Druckerprofil ein Fehler auf stderr") {
@@ -208,27 +192,6 @@ class GenerateCommandTest : FunSpec({
             .filter { it.isNotEmpty() } shouldBe
             listOf("Druckseite 1: (Empfänger nicht erkannt)", "Druckseite 2: (Empfänger nicht erkannt)")
         Loader.loadPDF(directory.resolve("ohne.kuvert.pdf").toFile()).use { it.numberOfPages shouldBe 2 }
-    }
-
-    test("--nr zählt ab 1 in der Reihenfolge der erkannten Marken") {
-        val marken = (1..3).map { Marke(0, it * 100.0, 0.0, it * 100.0 + 90, 50.0, 7.0) }
-        val bogen = Path.of("bogen.pdf")
-
-        chooseMarken(marken, null, bogen) shouldBe marken
-        chooseMarken(marken, 1, bogen) shouldBe listOf(marken[0])
-        chooseMarken(marken, 3, bogen) shouldBe listOf(marken[2])
-    }
-
-    test("--nr hinter der letzten Marke ist ein Fehler, der die Anzahl nennt") {
-        val directory = tempdir().toPath()
-        val bogen = TestBogen.sideBySide().saveTo(directory.resolve("zwei.pdf"))
-
-        val result = runCli(workspace(directory), "erzeuge", bogen.toString(), "--nr", "3")
-
-        result.exitCode shouldBe 1
-        result.out shouldBe ""
-        result.err shouldContain "Marke 3 gibt es nicht"
-        result.err shouldContain "trägt 2"
     }
 
     test("--nr 0 lehnt schon die Kommandozeile ab") {

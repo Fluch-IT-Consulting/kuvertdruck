@@ -10,6 +10,7 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
 import java.awt.image.BufferedImage
+import java.nio.file.Path
 
 /**
  * Wie die Post einen Bogen aufbaut, in PDF-Punkten (Ursprung unten links). Vermessen am 11.12.2026 an drei
@@ -109,7 +110,7 @@ data class GridSlot(val row: Int, val column: Int) {
  *
  * Die Reihenfolge von [marken] ist die Druckreihenfolge.
  */
-class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
+class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0, val rotation: Int = 0) {
     /** Die Lagen der Schnittmarken, jede einmal. */
     val schnittmarken: Set<Pair<Double, Double>> get() = marken.flatMap { it.corners }.toSet()
 
@@ -123,6 +124,7 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
         ) {
             page.cropBox = PDRectangle(origin.toFloat() + 30, origin.toFloat() + 30, page.mediaBox.width - 60, page.mediaBox.height - 60)
         }
+        page.rotation = rotation
         document.addPage(page)
         val matrixCode = matrixCode(document)
         PDPageContentStream(document, page).use { stream ->
@@ -133,6 +135,11 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
             stream.text(origin + 40.0, origin + 40.0, TextLine(0.0, 0.0, 10f), "Seitenfuß außerhalb jeder Marke")
         }
         return document
+    }
+
+    fun saveTo(path: Path): Path {
+        toPdf().use { it.save(path.toFile()) }
+        return path
     }
 
     companion object {
@@ -161,6 +168,9 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
             TestBogen(listOf(GridSlot(0, 0).marke(emptyList()), GridSlot(0, 1).marke(emptyList(), registered = true)))
 
         fun registered() = TestBogen(listOf(GridSlot(0, 0).marke(testEmpfaenger(1), registered = true)))
+
+        /** Eine Marke auf einer Seite mit /Rotate 90; die Post liefert das nicht, ein Betrachter, der dreht und speichert, schon. */
+        fun rotated() = TestBogen(registered().marken, rotation = 90)
 
         /** Wie der Probedruck: Die rechte Marke hat einen Zusatz über dem Empfänger, also vier Zeilen. */
         fun sideBySide() =

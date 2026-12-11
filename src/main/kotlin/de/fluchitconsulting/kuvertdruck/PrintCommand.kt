@@ -5,6 +5,7 @@ import com.github.ajalt.clikt.core.CoreCliktCommand
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.types.path
+import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
 import de.fluchitconsulting.kuvertdruck.printer.Cups
 import de.fluchitconsulting.kuvertdruck.printer.PrintJob
 import de.fluchitconsulting.kuvertdruck.settings.Selection
@@ -22,13 +23,12 @@ class PrintCommand(private val environment: Environment) : CoreCliktCommand(name
 
     override fun run() {
         val chosen = selection.select(environment)
-        val empfaenger =
-            withTemporaryPdf { temporary ->
-                val empfaenger = writeDruckseiten(bogen, number, chosen.placement, temporary)
-                Cups(environment.runner).print(temporary, chosen.printJob())
-                empfaenger
-            }
-        empfaenger.forEachIndexed { index, lines -> echo(druckseiteLine(index + 1, lines)) }
+        val druckseiten = druckseiten(bogen, chosen.placement, number)
+        withTemporaryPdf { temporary ->
+            saveReplacing(druckseiten.pdf, temporary)
+            Cups(environment.runner).print(temporary, chosen.printJob())
+        }
+        druckseiten.pages.forEach { echo(druckseiteLine(it)) }
         echo(insertHint(chosen))
     }
 }

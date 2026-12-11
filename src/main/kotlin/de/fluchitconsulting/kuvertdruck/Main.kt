@@ -8,6 +8,7 @@ import com.github.ajalt.clikt.core.context
 import com.github.ajalt.clikt.core.parse
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.options.versionOption
+import de.fluchitconsulting.kuvertdruck.druckseite.DruckseitenException
 import de.fluchitconsulting.kuvertdruck.printer.PrinterException
 import de.fluchitconsulting.kuvertdruck.settings.SettingsException
 import java.io.IOException
@@ -42,6 +43,9 @@ fun execute(args: Array<String>, out: PrintStream, err: PrintStream, environment
         err.println(e.message)
         1
     } catch (e: PrinterException) {
+        err.println(e.message)
+        1
+    } catch (e: DruckseitenException) {
         err.println(e.message)
         1
     } catch (e: IOException) {

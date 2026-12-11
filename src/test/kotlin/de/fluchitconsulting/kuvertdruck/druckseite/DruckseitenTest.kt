@@ -5,14 +5,19 @@ import de.fluchitconsulting.kuvertdruck.bogen.Marke
 import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
 import de.fluchitconsulting.kuvertdruck.bogen.findMarken
 import de.fluchitconsulting.kuvertdruck.bogen.load
+import de.fluchitconsulting.kuvertdruck.bogen.testEmpfaenger
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
+import de.fluchitconsulting.kuvertdruck.kuvert.Markenlage
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
+import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.common.PDRectangle
@@ -22,7 +27,8 @@ import java.awt.geom.AffineTransform
 import java.awt.geom.Point2D
 import java.awt.geom.Rectangle2D
 import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
+import java.nio.file.Path
+import kotlin.io.path.writeText
 
 private const val DPI = 150f
 private const val SCALE = DPI / 72.0
@@ -75,13 +81,14 @@ private fun Point2D.shouldBeAt(expected: Point2D) {
     y shouldBe (expected.y plusOrMinus 1e-6)
 }
 
-private fun PDDocument.saved(): PDDocument {
-    val bytes = ByteArrayOutputStream()
-    save(bytes)
-    return Loader.loadPDF(bytes.toByteArray())
-}
+private fun Druckseiten.load(): PDDocument = Loader.loadPDF(pdf)
 
 class DruckseitenTest : FunSpec({
+
+    fun saved(bogen: TestBogen): Path = bogen.saveTo(tempdir().toPath().resolve("bogen.pdf"))
+
+    fun druckseitenOf(bogen: TestBogen, placement: KuvertPlacement = KuvertPlacement(dl, Einzug.RIGHT), number: Int? = null) =
+        druckseiten(saved(bogen), placement, number)
 
     context("die Druckseite trägt den Inhalt der Marke vollständig und nichts von den Schnittmarken") {
         withData(
@@ -95,7 +102,7 @@ class DruckseitenTest : FunSpec({
                 val marke = findMarken(bogen).single()
                 val onBogen = bogen.render().inkInside(pixels(marke.inner()))
 
-                druckseiten(bogen, listOf(marke), placement).saved().use { druckseiten ->
+                druckseitenOf(TestBogen.registered(), placement).load().use { druckseiten ->
                     druckseiten.numberOfPages shouldBe 1
                     val image = druckseiten.render()
                     val area = pixels(bogenToPage(marke, placement).createTransformedShape(marke.inner()).bounds2D)
@@ -136,7 +143,7 @@ class DruckseitenTest : FunSpec({
         fun inkOf(bogen: TestBogen): Pair<Long, Int> =
             bogen.load().use { document ->
                 val marke = findMarken(document).single()
-                druckseiten(document, listOf(marke), placement).saved().use { pages ->
+                druckseitenOf(bogen, placement).load().use { pages ->
                     val image = pages.render()
                     val area = pixels(bogenToPage(marke, placement).createTransformedShape(marke.inner()).bounds2D)
                     image.inkInside(area) to image.inkOutside(area)
@@ -150,10 +157,56 @@ class DruckseitenTest : FunSpec({
         outside shouldBe 0
     }
 
-    test("jede Marke eines Bogens wird eine eigene Druckseite") {
-        TestBogen.sideBySide().load().use { bogen ->
-            val marken = findMarken(bogen)
-            druckseiten(bogen, marken, KuvertPlacement(dl, Einzug.RIGHT)).use { it.numberOfPages shouldBe 2 }
+    test("jede Marke eines Bogens wird eine eigene Druckseite, mit ihrem Empfänger") {
+        val result = druckseitenOf(TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1)))
+
+        result.load().use { it.numberOfPages shouldBe 2 }
+        result.pages shouldBe listOf(Druckseite(1, testEmpfaenger(1)), Druckseite(2, testEmpfaenger(2)))
+    }
+
+    test("number wählt eine Marke in der Druckreihenfolge, gezählt wird die Seite der erzeugten Datei") {
+        val result = druckseitenOf(TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1), GridSlot(1, 0)), number = 3)
+
+        result.load().use { it.numberOfPages shouldBe 1 }
+        result.pages shouldBe listOf(Druckseite(1, testEmpfaenger(3)))
+    }
+
+    test("ohne erkennbaren Empfänger entsteht die Druckseite trotzdem, mit leerem Empfänger") {
+        druckseitenOf(TestBogen.withoutEmpfaenger()).pages shouldBe listOf(Druckseite(1, emptyList()), Druckseite(2, emptyList()))
+    }
+
+    context("ein Bogen, aus dem keine Druckseiten werden, ist ein Fehler mit Meldung für den Benutzer") {
+        test("eine Datei, die kein PDF ist") {
+            val text = tempdir().toPath().resolve("text.pdf").also { it.writeText("kein PDF") }
+
+            shouldThrow<DruckseitenException> { druckseiten(text, KuvertPlacement(dl, Einzug.RIGHT)) }.message shouldContain
+                "$text ist kein lesbares PDF"
+        }
+
+        test("ein Bogen ohne Schnittmarken") {
+            val bogen = saved(TestBogen(emptyList()))
+
+            shouldThrow<DruckseitenException> { druckseiten(bogen, KuvertPlacement(dl, Einzug.RIGHT)) }.message shouldBe
+                "$bogen trägt keine Schnittmarken und damit keine Marke."
+        }
+
+        test("eine Nummer hinter der letzten Marke nennt die Anzahl") {
+            val bogen = saved(TestBogen.sideBySide())
+
+            shouldThrow<DruckseitenException> { druckseiten(bogen, KuvertPlacement(dl, Einzug.RIGHT), 3) }.message shouldBe
+                "Marke 3 gibt es nicht; $bogen trägt 2."
+        }
+
+        test("eine gedrehte Seite") {
+            shouldThrow<DruckseitenException> { druckseitenOf(TestBogen.rotated()) }.message shouldBe
+                "Seite 1 des Bogens ist gedreht; das kann Kuvertdruck nicht."
+        }
+
+        test("eine Marke, die nicht aufs Kuvert passt") {
+            val klein = KuvertPlacement(Kuvertformat("Klein", 100.0, 60.0, Markenlage(20.0, 5.0)), Einzug.TOP)
+
+            shouldThrow<DruckseitenException> { druckseitenOf(TestBogen.registered(), klein) }.message shouldContain
+                "passt mit der Markenlage 20 mm von rechts, 5 mm von oben nicht auf das Klein"
         }
     }
 })
