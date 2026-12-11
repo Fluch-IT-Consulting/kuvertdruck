@@ -4,7 +4,7 @@
 # Fußnote: erst das Issue lesen, dann einen Bump dieser Zeile mergen.
 
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 clikt = "5.2.1"
 junit = "6.1.3"
 kotest = "6.2.7"
