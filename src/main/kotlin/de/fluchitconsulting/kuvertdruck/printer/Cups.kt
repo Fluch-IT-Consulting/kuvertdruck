@@ -43,18 +43,29 @@ fun lpCommand(file: Path, job: PrintJob): List<String> =
         ).flatMap { listOf("-o", it) } +
         file.toString()
 
-class Lp(private val runner: CommandRunner) {
+/** Drucken und Drucker prüfen über die Kommandos von CUPS. */
+class Cups(private val runner: CommandRunner) {
     fun print(file: Path, job: PrintJob) {
-        val result =
-            try {
-                runner.run(lpCommand(file, job))
-            } catch (e: IOException) {
-                throw PrinterException(
-                    "lp lässt sich nicht starten (${e.message}). Gedruckt wird über CUPS, das es unter macOS und Linux gibt.",
-                )
-            }
+        val result = run(lpCommand(file, job))
         if (result.exitCode != 0) {
             throw PrinterException("Der Druckauftrag an ${job.printer} ist gescheitert (lp: ${result.exitCode}). ${result.output}".trim())
         }
     }
+
+    /** Bricht ab, wenn CUPS den Drucker nicht kennt. */
+    fun requirePrinter(printer: String) {
+        val result = run(listOf("lpstat", "-p", printer))
+        if (result.exitCode != 0) {
+            throw PrinterException("CUPS findet den Drucker „$printer“ nicht; lpstat -p nennt die vorhandenen. ${result.output}".trim())
+        }
+    }
+
+    private fun run(command: List<String>): ProcessResult =
+        try {
+            runner.run(command)
+        } catch (e: IOException) {
+            throw PrinterException(
+                "${command.first()} lässt sich nicht starten (${e.message}). Kuvertdruck braucht dafür CUPS, das es unter macOS und Linux gibt.",
+            )
+        }
 }

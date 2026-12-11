@@ -16,7 +16,11 @@ data class NamedProfile(val name: String, val profile: Druckerprofil)
 
 /** Das Druckerprofil [profileName], sonst das Standardprofil, sonst das einzige. */
 fun Settings.profile(profileName: String?): NamedProfile {
-    if (profiles.isEmpty()) throw SettingsException("Es gibt noch kein Druckerprofil.")
+    if (profiles.isEmpty()) {
+        throw SettingsException(
+            "Es gibt noch kein Druckerprofil; anlegen mit kuvertdruck profil neu <name> --drucker <cups-name>.",
+        )
+    }
     val name = profileName ?: defaultProfileName()
     val entry =
         profiles.entryNamed(name)

@@ -44,8 +44,8 @@ data class Druckerprofil(
 }
 
 private fun requireCupsValue(key: String, value: String) =
-    require(value.isNotBlank() && value.none { it.isWhitespace() || it in CUPS_SEPARATORS }) {
-        "$key: „$value“ darf weder leer sein noch Leerzeichen oder ${CUPS_SEPARATORS.joinToString(" ")} enthalten."
+    require(value.isNotBlank() && !value.startsWith("-") && value.none { it.isWhitespace() || it in CUPS_SEPARATORS }) {
+        "$key: „$value“ darf weder leer sein noch mit - beginnen noch Leerzeichen oder ${CUPS_SEPARATORS.joinToString(" ")} enthalten."
     }
 
 /** `lp -o` zerlegt seine Werte an diesen Zeichen; aus „Manual Feed“ würden zwei Optionen. */
@@ -53,9 +53,9 @@ private val CUPS_SEPARATORS = setOf('"', '\'', '=', ',', '\\')
 
 /** Wie das Kuvert auf der Druckseite liegt (ADR-0001); bisher nur mittig. */
 @Serializable
-enum class Ausrichtung {
+enum class Ausrichtung(val label: String) {
     @SerialName("mittig")
-    CENTERED,
+    CENTERED("mittig"),
 }
 
 /** Ein im Druckerprofil eingemessenes Kuvertformat. */
