@@ -4,8 +4,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.Enabled
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
-import java.io.ByteArrayOutputStream
-import java.io.PrintStream
+import java.nio.file.Path
 
 private const val VERSION_PROPERTY = "projectVersion"
 
@@ -17,14 +16,8 @@ private val withVersionFromBuild =
         Enabled.disabled("Die Fassung aus dem Build steht nur unter Gradle zur Verfügung (./gradlew test).")
     }
 
-private data class CliResult(val exitCode: Int, val out: String, val err: String)
-
-private fun runCli(vararg args: String): CliResult {
-    val out = ByteArrayOutputStream()
-    val err = ByteArrayOutputStream()
-    val code = execute(arrayOf(*args), PrintStream(out, true, Charsets.UTF_8), PrintStream(err, true, Charsets.UTF_8))
-    return CliResult(code, out.toString(Charsets.UTF_8), err.toString(Charsets.UTF_8))
-}
+/** Weder --version noch die Hilfe lesen die Einstellungen. */
+private fun runCli(vararg args: String) = runCli(testEnvironment(Path.of("gibt-es-nicht")), *args)
 
 class MainTest : FunSpec({
 

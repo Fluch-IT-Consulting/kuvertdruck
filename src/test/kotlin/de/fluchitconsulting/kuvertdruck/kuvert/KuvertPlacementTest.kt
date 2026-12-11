@@ -1,0 +1,135 @@
+package de.fluchitconsulting.kuvertdruck.kuvert
+
+import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.doubles.plusOrMinus
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.bind
+import io.kotest.property.arbitrary.choice
+import io.kotest.property.arbitrary.double
+import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.enum
+import io.kotest.property.arbitrary.filter
+import io.kotest.property.checkAll
+import java.awt.geom.AffineTransform
+import java.awt.geom.Point2D
+
+private const val EPSILON = 1e-6
+
+/** Arb.double liefert als Randfall auch NaN und Unendlich. */
+private fun finite(min: Double, max: Double) = Arb.double(min, max).filter { it.isFinite() }
+
+/** Eingebaute Formate und erfundene, die erfundenen mit der Regel der Recherche für die Markenlage. */
+private val formats: Arb<Kuvertformat> =
+    Arb.choice(
+        Arb.element(Kuvertformat.BUILT_IN),
+        Arb.bind(finite(125.0, 260.0), finite(107.0, 200.0)) { width, height ->
+            Kuvertformat("Eigen", width, height, Markenlage(20.0, height - 67.0))
+        },
+    )
+
+private val millimetres = finite(-5.0, 5.0)
+
+private val placements: Arb<KuvertPlacement> =
+    Arb
+        .bind(formats, Arb.enum<Einzug>()) { format, einzug -> KuvertPlacement(format, einzug) }
+        .filter { it.trayWidthMm <= MAX_TRAY_WIDTH_MM }
+
+private fun AffineTransform.at(u: Double, v: Double): Point2D = transform(Point2D.Double(u, v), null)
+
+/** Die Mitte der Kante, die zuerst in den Drucker geht, in Kuvertkoordinaten. */
+private fun KuvertPlacement.leadingEdgeCentre(): Pair<Double, Double> {
+    val w = format.widthMm
+    val h = format.heightMm
+    return when (einzug) {
+        Einzug.LEFT -> 0.0 to h / 2
+        Einzug.RIGHT -> w to h / 2
+        Einzug.TOP -> w / 2 to 0.0
+        Einzug.BOTTOM -> w / 2 to h
+    }
+}
+
+class KuvertPlacementTest : FunSpec({
+
+    test("die Marke liegt ganz auf dem Kuvert und das Kuvert ganz auf der Seite") {
+        checkAll(placements) { placement ->
+            placement.problems(90.0, 47.0).shouldBeEmpty()
+        }
+    }
+
+    test("Maßstab 1:1 und ohne Spiegelung") {
+        checkAll(placements) { placement ->
+            val t = placement.toPage()
+            // Ein Millimeter auf dem Kuvert ist ein Millimeter auf der Seite, in beiden Richtungen.
+            t.at(0.0, 0.0).distance(t.at(1.0, 0.0)) shouldBe (PT_PER_MM plusOrMinus EPSILON)
+            t.at(0.0, 0.0).distance(t.at(0.0, 1.0)) shouldBe (PT_PER_MM plusOrMinus EPSILON)
+            // Das Kuvert zählt v nach unten, die Seite y nach oben: Ungespiegelt ist die Determinante negativ.
+            t.determinant shouldBe (-PT_PER_MM * PT_PER_MM plusOrMinus EPSILON)
+        }
+    }
+
+    test("die Mittellinie des Kuverts liegt auf 105 mm") {
+        checkAll(placements) { placement ->
+            val centre = placement.toPage().at(placement.format.widthMm / 2, placement.format.heightMm / 2)
+            centre.x shouldBe (A4_WIDTH_MM / 2 * PT_PER_MM plusOrMinus EPSILON)
+        }
+    }
+
+    test("die vorausgehende Kante liegt oben auf der Seite, die gegenüberliegende eine Kuvertlänge darunter") {
+        checkAll(placements) { placement ->
+            val (u, v) = placement.leadingEdgeCentre()
+            val t = placement.toPage()
+            val pageTop = A4_HEIGHT_MM * PT_PER_MM
+            val length = if (placement.einzug.shortEdgeLeads) placement.format.widthMm else placement.format.heightMm
+            t.at(u, v).y shouldBe (pageTop plusOrMinus EPSILON)
+            // Gespiegelt an der Kuvertmitte liegt die Mitte der Kante, die zuletzt in den Drucker geht.
+            t.at(placement.format.widthMm - u, placement.format.heightMm - v).y shouldBe
+                (pageTop - length * PT_PER_MM plusOrMinus EPSILON)
+        }
+    }
+
+    test("der Versatz verschiebt in Leserichtung, gleich welcher Einzug") {
+        checkAll(placements, millimetres, millimetres) { placement, x, y ->
+            val shifted = placement.copy(versatz = Versatz(x, y)).toPage().at(30.0, 40.0)
+            val expected = placement.toPage().at(30.0 + x, 40.0 + y)
+            shifted.x shouldBe (expected.x plusOrMinus EPSILON)
+            shifted.y shouldBe (expected.y plusOrMinus EPSILON)
+        }
+    }
+
+    test("die Markenlage misst vom rechten und vom oberen Rand") {
+        val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
+
+        val marke = KuvertPlacement(dl, Einzug.RIGHT).markeOnKuvert(90.0, 47.0)
+
+        (dl.widthMm - marke.maxX) shouldBe (20.0 plusOrMinus EPSILON)
+        marke.minY shouldBe (43.0 plusOrMinus EPSILON)
+    }
+
+    test("ein DL mit der langen Kante voraus passt nicht ins Fach") {
+        val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
+
+        val problems = KuvertPlacement(dl, Einzug.TOP).problems(90.0, 47.0)
+
+        problems shouldHaveSize 1
+        problems.single() shouldContain "220 mm breit"
+    }
+
+    test("eine Marke, die nicht aufs Kuvert passt, ist ein Problem") {
+        val small = Kuvertformat("Klein", 100.0, 60.0, Markenlage(20.0, 20.0))
+
+        KuvertPlacement(small, Einzug.RIGHT).problems(90.0, 47.0).single() shouldContain "passt mit der Markenlage"
+    }
+
+    test("ein Versatz, der die Marke von der Seite schiebt, ist ein Problem") {
+        val c6 = Kuvertformat.BUILT_IN.first { it.name == "C6" }
+
+        val problems = KuvertPlacement(c6, Einzug.TOP, Versatz(xMm = 60.0)).problems(90.0, 47.0)
+
+        problems.single() shouldContain "außerhalb der A4-Seite"
+    }
+})

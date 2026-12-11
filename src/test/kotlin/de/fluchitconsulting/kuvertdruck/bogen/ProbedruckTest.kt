@@ -1,9 +1,14 @@
 package de.fluchitconsulting.kuvertdruck.bogen
 
+import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
+import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
+import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.Enabled
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import org.apache.pdfbox.Loader
@@ -25,13 +30,23 @@ class ProbedruckTest : FunSpec({
             scan.probedrucke.forEach { probedruck ->
                 test(probedruck.name) {
                     val expected = probedruck.expectation
-                    Loader.loadPDF(probedruck.pdf.toFile()).use { pdf -> pdf.numberOfPages shouldBe expected.pages }
                     expected.marken.shouldNotBeEmpty()
                     expected.marken.forEach { marke ->
                         marke.page shouldBeInRange 1..expected.pages
                         marke.empfaenger.shouldNotBeEmpty()
                     }
-                    // Anzahl, Maße, Reihenfolge und Empfänger der erkannten Marken prüfen erst #4, #5 und #6.
+                    Loader.loadPDF(probedruck.pdf.toFile()).use { pdf ->
+                        pdf.numberOfPages shouldBe expected.pages
+                        val marken = findMarken(pdf)
+                        marken.map { it.pageIndex + 1 } shouldBe expected.marken.map { it.page }
+                        marken.zip(expected.marken).forEach { (found, wanted) ->
+                            found.widthMm shouldBe (wanted.widthMm plusOrMinus 0.5)
+                            found.heightMm shouldBe (wanted.heightMm plusOrMinus 0.5)
+                        }
+                        val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
+                        druckseiten(pdf, marken, KuvertPlacement(dl, Einzug.RIGHT)).use { it.numberOfPages shouldBe marken.size }
+                    }
+                    // Reihenfolge und Empfänger prüft erst #6: Unterscheiden lassen sich die Marken nur am Empfänger.
                 }
             }
         }
