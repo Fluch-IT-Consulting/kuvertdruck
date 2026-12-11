@@ -2,7 +2,6 @@ package de.fluchitconsulting.kuvertdruck.settings
 
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
-import kotlinx.serialization.SerializationException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -23,17 +22,20 @@ private val yaml = Yaml(configuration = YamlConfiguration(encodeDefaults = false
  */
 class SettingsFile(val path: Path) {
     fun load(): Settings {
-        if (!path.exists()) return Settings()
-        val text = path.readText()
+        val text = if (path.exists()) path.readText() else ""
         if (text.isBlank()) return Settings()
+        // SerializationException, auch die von kaml, ist eine IllegalArgumentException, wie die aus den init-Blöcken.
         return try {
-            yaml.decodeFromString(Settings.serializer(), text)
-        } catch (e: SerializationException) {
-            throw SettingsException("$path ist ungültig: ${e.message}")
+            decode(text)
         } catch (e: IllegalArgumentException) {
+            throw SettingsException("$path ist ungültig: ${e.message}")
+        } catch (e: SettingsException) {
             throw SettingsException("$path ist ungültig: ${e.message}")
         }
     }
+
+    /** Prüft den Katalog gleich mit; sonst schriebe ein Kommando, das keins der Formate braucht, den Fehler zurück. */
+    private fun decode(text: String): Settings = yaml.decodeFromString(Settings.serializer(), text).also { it.catalog() }
 
     fun save(settings: Settings) {
         path.parent?.createDirectories()

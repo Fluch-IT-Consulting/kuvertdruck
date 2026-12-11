@@ -1,7 +1,6 @@
 package de.fluchitconsulting.kuvertdruck.settings
 
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
-import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
 
 /** Was ein Aufruf aus den Einstellungen braucht: das Druckerprofil und wie das Kuvert auf der Druckseite liegt. */
 data class Selection(val profileName: String, val profile: Druckerprofil, val placement: KuvertPlacement)
@@ -31,11 +30,6 @@ fun Settings.profile(profileName: String?): NamedProfile {
 private fun Settings.defaultProfileName(): String =
     defaultProfile ?: profiles.keys.singleOrNull()
         ?: throw SettingsException("Kein Standardprofil gesetzt; --profil wählt eins von ${profiles.keys.joinToString()}.")
-
-/** Das Kuvertformat [name] unter den eingebauten. */
-fun format(name: String): Kuvertformat =
-    Kuvertformat.BUILT_IN.firstOrNull { it.name.equals(name, ignoreCase = true) }
-        ?: throw SettingsException("Kuvertformat „$name“ gibt es nicht; bekannt: ${Kuvertformat.BUILT_IN.joinToString { it.name }}.")
 
 /**
  * Profil und Kuvertformat für einen Aufruf. Ohne [formatName] gilt das Standardformat der Einstellungen, sonst das

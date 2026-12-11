@@ -81,7 +81,9 @@ class KuvertPlacementTest : FunSpec({
 
     test("die vorausgehende Kante liegt oben auf der Seite, die gegenüberliegende eine Kuvertlänge darunter") {
         checkAll(placements) { placement ->
-            val (u, v) = placement.leadingEdgeCentre()
+            val leading = placement.leadingEdgeCentre()
+            val u = leading.first
+            val v = leading.second
             val t = placement.toPage()
             val pageTop = A4_HEIGHT_MM * PT_PER_MM
             val length = if (placement.einzug.shortEdgeLeads) placement.format.widthMm else placement.format.heightMm
@@ -117,6 +119,12 @@ class KuvertPlacementTest : FunSpec({
 
         problems shouldHaveSize 1
         problems.single() shouldContain "220 mm breit"
+    }
+
+    test("ein Kuvert, das in Einzugsrichtung länger ist als die A4-Seite, passt nicht") {
+        val long = Kuvertformat("Lang", 320.0, 110.0, Markenlage(20.0, 43.0))
+
+        KuvertPlacement(long, Einzug.LEFT).trayProblem()!! shouldContain "länger als die A4-Seite"
     }
 
     test("eine Marke, die nicht aufs Kuvert passt, ist ein Problem") {

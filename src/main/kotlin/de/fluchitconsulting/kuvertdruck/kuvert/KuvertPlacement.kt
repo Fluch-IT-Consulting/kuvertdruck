@@ -53,13 +53,23 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
         return listOfNotNull(trayProblem(), markeOffKuvert(marke), markeOffPage(marke))
     }
 
-    /** Ob das Kuvert mit diesem Einzug ins Fach passt; null, wenn ja. */
+    /** Die Länge in Einzugsrichtung, also auf der Druckseite von oben nach unten. */
+    val feedLengthMm: Double get() = if (einzug.shortEdgeLeads) format.widthMm else format.heightMm
+
+    /** Ob das Kuvert mit diesem Einzug ins Fach und auf die A4-Seite passt; null, wenn ja. */
     fun trayProblem(): String? =
-        if (trayWidthMm <= MAX_TRAY_WIDTH_MM) {
-            null
-        } else {
-            "$format passt mit ${einzug.description} nicht ins Fach: quer zum Einzug ${trayWidthMm.formatMm()} mm breit, " +
-                "ins Fach passen höchstens ${MAX_TRAY_WIDTH_MM.formatMm()} mm."
+        when {
+            trayWidthMm > MAX_TRAY_WIDTH_MM -> {
+                "$format passt mit ${einzug.description} nicht ins Fach: quer zum Einzug ${trayWidthMm.formatMm()} mm breit, " +
+                    "ins Fach passen höchstens ${MAX_TRAY_WIDTH_MM.formatMm()} mm."
+            }
+            feedLengthMm > A4_HEIGHT_MM -> {
+                "$format ist mit ${einzug.description} ${feedLengthMm.formatMm()} mm lang, länger als die A4-Seite " +
+                    "(${A4_HEIGHT_MM.formatMm()} mm)."
+            }
+            else -> {
+                null
+            }
         }
 
     private fun markeOffKuvert(marke: Rectangle2D): String? =

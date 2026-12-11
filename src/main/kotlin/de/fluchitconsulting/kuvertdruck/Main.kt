@@ -77,6 +77,7 @@ class KuvertdruckCommand(environment: Environment) : CoreCliktCommand(name = "ku
             TestseiteCommand(environment),
             EinmessenCommand(environment),
             ProfileCommand(environment),
+            FormatsCommand(environment),
         )
     }
 
