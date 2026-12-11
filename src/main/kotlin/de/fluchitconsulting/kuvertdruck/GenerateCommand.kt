@@ -10,6 +10,7 @@ import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import de.fluchitconsulting.kuvertdruck.bogen.Marke
+import de.fluchitconsulting.kuvertdruck.bogen.empfaenger
 import de.fluchitconsulting.kuvertdruck.bogen.findMarken
 import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
 import de.fluchitconsulting.kuvertdruck.settings.Selection
@@ -58,15 +59,22 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
         val placement = selection.select(environment).placement
         val target = output ?: bogen.resolveSibling("${bogen.nameWithoutExtension}.kuvert.pdf")
         if (target.exists() && Files.isSameFile(target, bogen)) fail("Die Druckseiten würden den Bogen $bogen überschreiben.")
-        loadBogen(bogen).use { document ->
-            val marken = chooseMarken(findMarken(document), number, bogen)
-            checkUpright(document, marken)
-            checkFits(marken) { width, height -> placement.problems(width, height) }
-            druckseiten(document, marken, placement).use { pages -> saveReplacing(pages, target) }
-        }
+        val empfaenger =
+            loadBogen(bogen).use { document ->
+                val marken = chooseMarken(findMarken(document), number, bogen)
+                checkUpright(document, marken)
+                checkFits(marken) { width, height -> placement.problems(width, height) }
+                val empfaenger = marken.map { empfaenger(document, it) }
+                druckseiten(document, marken, placement).use { pages -> saveReplacing(pages, target) }
+                empfaenger
+            }
         echo(target.toString())
+        empfaenger.forEachIndexed { index, lines -> echo(druckseiteLine(index + 1, lines)) }
     }
 }
+
+internal fun druckseiteLine(number: Int, empfaenger: List<String>): String =
+    "Druckseite $number: ${empfaenger.joinToString(", ").ifEmpty { "(Empfänger nicht erkannt)" }}"
 
 /** `--nr N` wählt eine einzelne Marke, 1 ist die erste in der Druckreihenfolge der Post. */
 internal fun CoreCliktCommand.markeNumberOption() =

@@ -8,6 +8,7 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.apache.pdfbox.Loader
+import org.apache.pdfbox.multipdf.PDFMergerUtility
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.common.PDRectangle
@@ -17,6 +18,16 @@ import java.io.ByteArrayOutputStream
 fun TestBogen.load(): PDDocument {
     val bytes = ByteArrayOutputStream()
     toPdf().use { it.save(bytes) }
+    return Loader.loadPDF(bytes.toByteArray())
+}
+
+/** Mehrere Test-Bögen als Seiten eines PDF, gespeichert und wieder geladen. */
+fun loadPages(vararg pages: TestBogen): PDDocument {
+    val bytes = ByteArrayOutputStream()
+    PDDocument().use { merged ->
+        pages.forEach { page -> page.load().use { PDFMergerUtility().appendDocument(merged, it) } }
+        merged.save(bytes)
+    }
     return Loader.loadPDF(bytes.toByteArray())
 }
 

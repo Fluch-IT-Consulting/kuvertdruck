@@ -117,6 +117,12 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
     fun toPdf(): PDDocument {
         val document = PDDocument()
         val page = PDPage(PDRectangle(origin.toFloat(), origin.toFloat(), PDRectangle.A4.width, PDRectangle.A4.height))
+        // Eine verschobene Seite bekommt auch eine eigene Crop-Box: Der Textleser zählt von ihr aus, nicht von der Media-Box.
+        if (origin !=
+            0.0
+        ) {
+            page.cropBox = PDRectangle(origin.toFloat() + 30, origin.toFloat() + 30, page.mediaBox.width - 60, page.mediaBox.height - 60)
+        }
         document.addPage(page)
         val matrixCode = matrixCode(document)
         PDPageContentStream(document, page).use { stream ->
@@ -149,6 +155,10 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
                 )
             return TestBogen(listOf(shifted), origin)
         }
+
+        /** Marken ohne Anschrift, eine davon als Einschreiben: Ihr Empfänger lässt sich nicht erkennen. */
+        fun withoutEmpfaenger() =
+            TestBogen(listOf(GridSlot(0, 0).marke(emptyList()), GridSlot(0, 1).marke(emptyList(), registered = true)))
 
         fun registered() = TestBogen(listOf(GridSlot(0, 0).marke(testEmpfaenger(1), registered = true)))
 

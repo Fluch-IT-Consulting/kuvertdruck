@@ -5,10 +5,6 @@ import io.kotest.datatest.withData
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
-import org.apache.pdfbox.Loader
-import org.apache.pdfbox.multipdf.PDFMergerUtility
-import org.apache.pdfbox.pdmodel.PDDocument
-import java.io.ByteArrayOutputStream
 
 /** Erkannte Marken stimmen mit denen des Test-Bogens überein, in derselben Reihenfolge. */
 private fun TestBogen.shouldBeFoundAs(found: List<Marke>) {
@@ -46,13 +42,8 @@ class DruckreihenfolgeTest : FunSpec({
 
     test("die Marken der ersten Seite kommen vor denen der zweiten") {
         // Auf der ersten Seite liegt die Marke tiefer als die der zweiten: Eine Sortierung über Seiten hinweg fiele auf.
-        val bytes = ByteArrayOutputStream()
-        PDDocument().use { merged ->
-            TestBogen.inGrid(GridSlot(4, 0)).load().use { PDFMergerUtility().appendDocument(merged, it) }
-            TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1)).load().use { PDFMergerUtility().appendDocument(merged, it) }
-            merged.save(bytes)
+        loadPages(TestBogen.inGrid(GridSlot(4, 0)), TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1))).use { pdf ->
+            findMarken(pdf).map { it.pageIndex } shouldBe listOf(0, 1, 1)
         }
-
-        Loader.loadPDF(bytes.toByteArray()).use { pdf -> findMarken(pdf).map { it.pageIndex } shouldBe listOf(0, 1, 1) }
     }
 })

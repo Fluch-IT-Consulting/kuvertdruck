@@ -1,5 +1,6 @@
 package de.fluchitconsulting.kuvertdruck
 
+import de.fluchitconsulting.kuvertdruck.bogen.GridSlot
 import de.fluchitconsulting.kuvertdruck.bogen.Marke
 import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
 import io.kotest.core.spec.style.FunSpec
@@ -167,6 +168,46 @@ class GenerateCommandTest : FunSpec({
 
         runCli(workspace(directory), "erzeuge", bogen.toString(), "--nr", "2").exitCode shouldBe 0
         Loader.loadPDF(target.toFile()).use { it.numberOfPages shouldBe 1 }
+    }
+
+    test("stdout nennt zu jeder Druckseite den Empfänger, mit Zusatz") {
+        val directory = tempdir().toPath()
+        val bogen = TestBogen.sideBySide().saveTo(directory.resolve("zwei.pdf"))
+
+        val result = runCli(workspace(directory), "erzeuge", bogen.toString())
+
+        result.out
+            .lines()
+            .drop(1)
+            .filter { it.isNotEmpty() } shouldBe
+            listOf(
+                "Druckseite 1: Empfänger 1 GmbH, Musterstraße 1, 12345 Musterstadt",
+                "Druckseite 2: z. Hd. Abteilung 2, Empfänger 2 GmbH, Musterstraße 2, 12345 Musterstadt",
+            )
+    }
+
+    test("mit --nr nennt die eine Druckseite den Empfänger der gewählten Marke") {
+        val directory = tempdir().toPath()
+        val bogen = TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1), GridSlot(1, 0)).saveTo(directory.resolve("drei.pdf"))
+
+        val result = runCli(workspace(directory), "erzeuge", bogen.toString(), "--nr", "3")
+
+        result.out.lines()[1] shouldBe "Druckseite 1: Empfänger 3 GmbH, Musterstraße 3, 12345 Musterstadt"
+    }
+
+    test("ohne erkennbaren Empfänger sagt die Zeile das, und die Druckseite entsteht trotzdem") {
+        val directory = tempdir().toPath()
+        val bogen = TestBogen.withoutEmpfaenger().saveTo(directory.resolve("ohne.pdf"))
+
+        val result = runCli(workspace(directory), "erzeuge", bogen.toString())
+
+        result.exitCode shouldBe 0
+        result.out
+            .lines()
+            .drop(1)
+            .filter { it.isNotEmpty() } shouldBe
+            listOf("Druckseite 1: (Empfänger nicht erkannt)", "Druckseite 2: (Empfänger nicht erkannt)")
+        Loader.loadPDF(directory.resolve("ohne.kuvert.pdf").toFile()).use { it.numberOfPages shouldBe 2 }
     }
 
     test("--nr zählt ab 1 in der Reihenfolge der erkannten Marken") {
