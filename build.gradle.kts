@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
     application
 }
@@ -56,6 +57,8 @@ ktlint {
 dependencies {
     implementation(libs.clikt)
 
+    testImplementation(libs.pdfbox)
+    testImplementation(libs.kaml)
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotest.assertions)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -65,4 +68,14 @@ tasks.test {
     useJUnitPlatform()
     // Damit ein Test nachhalten kann, dass --version die Fassung aus diesem Build nennt.
     systemProperty("projectVersion", version)
+
+    // Probedrucke liest der Test über Path, also am Eingabesatz vorbei: Ohne diese Zeile gälte test
+    // nach dem Ablegen eines Probedrucks als UP-TO-DATE und liefe nicht.
+    inputs
+        .files(fileTree("privat/musterboegen"))
+        .withPropertyName("probedrucke")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+
+    // Für ./gradlew test -Pkotest.tags=Probedrucke, den Aufruf aus CLAUDE.md.
+    providers.gradleProperty("kotest.tags").orNull?.let { systemProperty("kotest.tags", it) }
 }
