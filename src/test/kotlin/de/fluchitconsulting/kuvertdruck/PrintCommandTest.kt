@@ -144,7 +144,3 @@ class PrintCommandTest : FunSpec({
         runner.commands shouldHaveSize 0
     }
 })
-
-private infix fun List<String>.shouldContainRun(part: List<String>) {
-    windowed(part.size).any { it == part } shouldBe true
-}

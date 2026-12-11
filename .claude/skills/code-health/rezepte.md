@@ -35,6 +35,19 @@ eingetragen ist.
 - **Beleg**: #4, `bogen/Schnittmarken.kt` 9.38 → 10.0; der Adapter
   `bogen/StrokedLines.kt` steht danach bei 9.38.
 
+### Koordinaten als Punkt, Schrift als Stil
+
+- **Befund**: Excess Number of Function Arguments (`text(u, v, size, text,
+  font)`, 5) und Primitive Obsession in einer Klasse, die zeichnet.
+- **Bedingungen**: Eigene Zeichenfunktionen nehmen Koordinaten paarweise als
+  `Double` und Schriftgröße und Schnitt einzeln.
+- **Grenzen**: Wirkt nur, wo die Signaturen die eigenen sind; bei Methoden,
+  die eine Bibliothek vorgibt, siehe „Bleibende Befunde“.
+- **Mechanismus**: `Point2D` statt `u, v`, eine kleine Klasse `TextStyle(font,
+  size)` mit benannten Konstanten; die Ecken eines Rechtecks als Liste von
+  Punkten, gezeichnet als ein geschlossener Pfad.
+- **Beleg**: #9, `druckseite/Testseite.kt` 9.38 → 10.0.
+
 ## Bleibende Befunde
 
 ### Überschreibungen von PDFBox' `PDFGraphicsStreamEngine`
