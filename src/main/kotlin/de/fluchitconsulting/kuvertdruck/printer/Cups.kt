@@ -5,9 +5,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.writeBytes
 
-/** Die Meldung ist für den Benutzer. */
-class PrinterException(message: String) : RuntimeException(message)
-
 /** Die CUPS-Papiersorte für den Probedruck mit Umriss auf Normalpapier. */
 const val PLAIN_MEDIA_TYPE = "Plain"
 

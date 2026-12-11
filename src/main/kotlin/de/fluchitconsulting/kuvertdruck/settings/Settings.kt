@@ -80,7 +80,7 @@ private data class EingemessenesFormatEntry(
     @SerialName("versatz-y") val versatzY: Double = 0.0,
 )
 
-private object EingemessenesFormatSerializer : KSerializer<EingemessenesFormat> {
+internal object EingemessenesFormatSerializer : KSerializer<EingemessenesFormat> {
     override val descriptor = EingemessenesFormatEntry.serializer().descriptor
 
     override fun serialize(encoder: Encoder, value: EingemessenesFormat) =
