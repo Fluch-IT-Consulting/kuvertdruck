@@ -44,7 +44,7 @@ fun Settings.select(profileName: String?, formatName: String?): Selection {
         profile.formats.entryNamed(format.name)?.value
             ?: throw SettingsException("${format.name} ist im Druckerprofil „$name“ nicht eingemessen.")
     val placement = KuvertPlacement(format, einmessung.einzug, einmessung.versatz)
-    placement.trayProblem()?.let { throw SettingsException(it) }
+    placement.trayProblem()?.let { throw SettingsException(it.message) }
     return Selection(name, profile, placement)
 }
 

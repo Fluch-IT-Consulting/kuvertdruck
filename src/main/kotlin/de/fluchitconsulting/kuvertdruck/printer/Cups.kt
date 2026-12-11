@@ -11,19 +11,24 @@ class PrinterException(message: String) : RuntimeException(message)
 /** Die CUPS-Papiersorte für den Probedruck mit Umriss auf Normalpapier. */
 const val PLAIN_MEDIA_TYPE = "Plain"
 
-data class PrintJob(val printer: String, val tray: String, val mediaType: String)
-
 /** `lp -o` zerlegt seine Werte an diesen Zeichen; aus „Manual Feed“ würden zwei Optionen. */
 private val LP_SEPARATORS = setOf('"', '\'', '=', ',', '\\')
 
-/**
- * Ob [value] als Drucker, Fach oder Papiersorte unverändert in den Aufruf von `lp` taugt; sonst eine
- * [IllegalArgumentException], deren Meldung den Wert unter [name] nennt.
- */
-fun requireLpValue(name: String, value: String) =
-    require(value.isNotBlank() && !value.startsWith("-") && value.none { it.isWhitespace() || it in LP_SEPARATORS }) {
-        "$name: „$value“ darf weder leer sein noch mit - beginnen noch Leerzeichen oder ${LP_SEPARATORS.joinToString(" ")} enthalten."
+/** Was für einen Wert gilt, der unverändert in den Aufruf von `lp` geht; für Meldungen, die ihn ablehnen. */
+val LP_VALUE_RULE = "darf weder leer sein noch mit - beginnen noch Leerzeichen oder ${LP_SEPARATORS.joinToString(" ")} enthalten."
+
+/** Ob [value] als Drucker, Fach oder Papiersorte unverändert in den Aufruf von `lp` taugt, also [LP_VALUE_RULE] erfüllt. */
+fun isLpValue(value: String): Boolean =
+    value.isNotBlank() && !value.startsWith("-") && value.none { it.isWhitespace() || it in LP_SEPARATORS }
+
+/** Ein Druckauftrag, dessen Werte [lpCommand] unverändert übernehmen kann. */
+data class PrintJob(val printer: String, val tray: String, val mediaType: String) {
+    init {
+        listOf(printer, tray, mediaType).firstOrNull { !isLpValue(it) }?.let {
+            throw PrinterException("„$it“ taugt nicht für lp: Ein Wert $LP_VALUE_RULE")
+        }
     }
+}
 
 /**
  * Der Aufruf von `lp` mit den festen Optionen aus ADR-0002: Keine Skalierung und keine Zentrierung bleibt dem

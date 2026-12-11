@@ -44,7 +44,7 @@ fun Settings.withoutProfile(name: String): Settings {
 fun Settings.withFormat(profileName: String, formatName: String, einzug: Einzug): Settings {
     val named = profile(profileName)
     val format = format(formatName)
-    KuvertPlacement(format, einzug).trayProblem()?.let { throw SettingsException(it) }
+    KuvertPlacement(format, einzug).trayProblem()?.let { throw SettingsException(it.message) }
     val old = named.profile.formats.entryNamed(format.name)
     val entry = old?.value?.takeIf { it.einzug == einzug } ?: EingemessenesFormat(einzug)
     val formats =

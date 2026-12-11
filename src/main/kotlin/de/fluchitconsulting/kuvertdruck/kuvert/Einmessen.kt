@@ -30,18 +30,29 @@ fun Versatz.corrected(measured: FrameDistances): Versatz =
 /** Genauer misst niemand; ohne Runden stünde 0.10000000000000053 in einer Datei, die Menschen lesen. */
 private fun hundredths(mm: Double): Double = (mm * 100).roundToLong() / 100.0
 
+enum class Dimension(val adjective: String) {
+    WIDTH("breit"),
+    HEIGHT("hoch"),
+}
+
+/** Die Messung legt nahe, dass das Kuvert in [dimension] [measuredMm] statt der [formatMm] seines Formats misst. */
+data class SizeWarning(val dimension: Dimension, val formatMm: Double, val measuredMm: Double) {
+    val message: String
+        get() = "Das Kuvert ist vermutlich ${measuredMm.formatMm()} statt ${formatMm.formatMm()} mm ${dimension.adjective}."
+}
+
 /**
  * Passen die Abstände nicht zu den Maßen des Formats, misst das Kuvert vermutlich anders. Gerechnet wird trotzdem;
  * die Warnung sagt, welche Maße die Messung nahelegt.
  */
-fun sizeWarnings(format: Kuvertformat, measured: FrameDistances): List<String> =
+fun sizeWarnings(format: Kuvertformat, measured: FrameDistances): List<SizeWarning> =
     listOfNotNull(
-        sizeWarning("breit", format.widthMm, measured.leftMm + measured.rightMm),
-        sizeWarning("hoch", format.heightMm, measured.topMm + measured.bottomMm),
+        sizeWarning(Dimension.WIDTH, format.widthMm, measured.leftMm + measured.rightMm),
+        sizeWarning(Dimension.HEIGHT, format.heightMm, measured.topMm + measured.bottomMm),
     )
 
-private fun sizeWarning(dimension: String, expectedMm: Double, marginsMm: Double): String? {
+private fun sizeWarning(dimension: Dimension, formatMm: Double, marginsMm: Double): SizeWarning? {
     val deviation = marginsMm - 2 * FRAME_INSET_MM
     if (abs(deviation) <= SIZE_TOLERANCE_MM) return null
-    return "Das Kuvert ist vermutlich ${(expectedMm + deviation).formatMm()} statt ${expectedMm.formatMm()} mm $dimension."
+    return SizeWarning(dimension, formatMm, formatMm + deviation)
 }

@@ -1,7 +1,6 @@
 package de.fluchitconsulting.kuvertdruck.printer
 
 import de.fluchitconsulting.kuvertdruck.RecordingRunner
-import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
@@ -68,13 +67,14 @@ class CupsTest : FunSpec({
         shouldThrow<PrinterException> { Cups(runner).print(pdf, job) }.message shouldContain "lp lässt sich nicht starten"
     }
 
-    context("ein Wert, den lp zerlegen oder als Option lesen würde, wird abgelehnt") {
+    context("ein Wert, den lp zerlegen oder als Option lesen würde, taugt nicht") {
         withData(nameFn = { "„$it“" }, "", "-d", "Manual Feed", "Tray\"1", "Tray'1", "a=b", "a,b", "a\\b") { value ->
-            shouldThrow<IllegalArgumentException> { requireLpValue("fach", value) }.message shouldContain "fach: „$value“"
+            isLpValue(value) shouldBe false
+            shouldThrow<PrinterException> { job.copy(tray = value) }.message shouldContain "„$value“ taugt nicht für lp"
         }
     }
 
     test("ein Wert, wie ihn lpoptions -l nennt, taugt") {
-        shouldNotThrowAny { requireLpValue("fach", "Tray1_Man") }
+        isLpValue("Tray1_Man") shouldBe true
     }
 })

@@ -63,7 +63,7 @@ private fun checkUpright(bogen: PDDocument, marken: List<Marke>) {
 
 private fun checkFits(marken: List<Marke>, placement: KuvertPlacement) {
     val all = marken.flatMap { placement.problems(it.widthMm, it.heightMm) }.distinct()
-    if (all.isNotEmpty()) fail(all.joinToString("\n"))
+    if (all.isNotEmpty()) fail(all.joinToString("\n") { it.message })
 }
 
 private fun fail(message: String): Nothing = throw DruckseitenException(message)

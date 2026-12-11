@@ -1,7 +1,6 @@
 package de.fluchitconsulting.kuvertdruck.kuvert
 
 import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
-import de.fluchitconsulting.kuvertdruck.units.formatMm
 import java.awt.geom.AffineTransform
 import java.awt.geom.Rectangle2D
 
@@ -51,7 +50,7 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
      * Was eine Druckseite mit einer Marke dieser Größe verhindert; leer, wenn sie geht. Ob das Kuvert ins Fach passt,
      * sagt [trayProblem].
      */
-    fun problems(widthMm: Double, heightMm: Double): List<String> {
+    fun problems(widthMm: Double, heightMm: Double): List<PlacementProblem> {
         val marke = markeOnKuvert(widthMm, heightMm)
         return listOfNotNull(markeOffKuvert(marke), markeOffPage(marke))
     }
@@ -60,30 +59,21 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
     val feedLengthMm: Double get() = if (einzug.shortEdgeLeads) format.widthMm else format.heightMm
 
     /** Ob das Kuvert mit diesem Einzug ins Fach und auf die A4-Seite passt; null, wenn ja. */
-    fun trayProblem(): String? =
+    fun trayProblem(): PlacementProblem? =
         when {
-            trayWidthMm > MAX_TRAY_WIDTH_MM -> {
-                "$format passt mit ${einzug.description} nicht ins Fach: quer zum Einzug ${trayWidthMm.formatMm()} mm breit, " +
-                    "ins Fach passen höchstens ${MAX_TRAY_WIDTH_MM.formatMm()} mm."
-            }
-            feedLengthMm > A4_HEIGHT_MM -> {
-                "$format ist mit ${einzug.description} ${feedLengthMm.formatMm()} mm lang, länger als die A4-Seite " +
-                    "(${A4_HEIGHT_MM.formatMm()} mm)."
-            }
-            else -> {
-                null
-            }
+            trayWidthMm > MAX_TRAY_WIDTH_MM -> PlacementProblem.TooWideForTray(format, einzug, trayWidthMm)
+            feedLengthMm > A4_HEIGHT_MM -> PlacementProblem.LongerThanPage(format, einzug, feedLengthMm)
+            else -> null
         }
 
-    private fun markeOffKuvert(marke: Rectangle2D): String? =
+    private fun markeOffKuvert(marke: Rectangle2D): PlacementProblem? =
         if (Rectangle2D.Double(0.0, 0.0, format.widthMm, format.heightMm).contains(marke)) {
             null
         } else {
-            "Eine Marke von ${marke.width.formatMm()} × ${marke.height.formatMm()} mm passt mit der Markenlage " +
-                "${format.markenlage} nicht auf das $format."
+            PlacementProblem.MarkeOffKuvert(format, marke.width, marke.height)
         }
 
-    private fun markeOffPage(marke: Rectangle2D): String? {
+    private fun markeOffPage(marke: Rectangle2D): PlacementProblem? {
         val page =
             Rectangle2D.Double(
                 -PAGE_TOLERANCE,
@@ -94,7 +84,7 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
         return if (page.contains(toPage().createTransformedShape(marke).bounds2D)) {
             null
         } else {
-            "Die Marke läge mit diesem Versatz teilweise außerhalb der A4-Seite."
+            PlacementProblem.MarkeOffPage
         }
     }
 }
