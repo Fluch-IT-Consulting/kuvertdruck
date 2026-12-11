@@ -17,10 +17,12 @@ class PackageStructureTest : FunSpec({
     val kuvert = "$root.kuvert"
     val druckseite = "$root.druckseite"
     val settings = "$root.settings"
+    val printer = "$root.printer"
 
     val allowedImports =
         mapOf(
-            root to setOf(units, bogen, kuvert, druckseite, settings),
+            root to setOf(units, bogen, kuvert, druckseite, settings, printer),
+            printer to emptySet(),
             settings to setOf(kuvert),
             druckseite to setOf(units, bogen, kuvert),
             kuvert to setOf(units),

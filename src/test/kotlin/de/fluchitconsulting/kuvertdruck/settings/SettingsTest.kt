@@ -95,6 +95,13 @@ class SettingsTest : FunSpec({
             shouldThrow<SettingsException> { SettingsFile(file).load() }.message shouldContain "Versatz"
         }
 
+        test("ein Fach mit Leerzeichen ist ein Fehler, denn lp zerlegte es") {
+            val file = tempdir().toPath().resolve("kuvertdruck.yaml")
+            file.writeText("profile:\n  a:\n    drucker: x\n    fach: Manual Feed\n")
+
+            shouldThrow<SettingsException> { SettingsFile(file).load() }.message shouldContain "fach: „Manual Feed“"
+        }
+
         test("ein unbekannter Schlüssel ist ein Fehler") {
             val file = tempdir().toPath().resolve("kuvertdruck.yaml")
             file.writeText("standardprofil: a\nfarbe: blau\n")

@@ -35,7 +35,21 @@ data class Druckerprofil(
     @SerialName("papiersorte") val mediaType: String = DEFAULT_MEDIA_TYPE,
     @SerialName("ausrichtung") val ausrichtung: Ausrichtung = Ausrichtung.CENTERED,
     @SerialName("formate") val formats: Map<String, EingemessenesFormat> = emptyMap(),
-)
+) {
+    init {
+        requireCupsValue("drucker", printer)
+        requireCupsValue("fach", tray)
+        requireCupsValue("papiersorte", mediaType)
+    }
+}
+
+private fun requireCupsValue(key: String, value: String) =
+    require(value.isNotBlank() && value.none { it.isWhitespace() || it in CUPS_SEPARATORS }) {
+        "$key: „$value“ darf weder leer sein noch Leerzeichen oder ${CUPS_SEPARATORS.joinToString(" ")} enthalten."
+    }
+
+/** `lp -o` zerlegt seine Werte an diesen Zeichen; aus „Manual Feed“ würden zwei Optionen. */
+private val CUPS_SEPARATORS = setOf('"', '\'', '=', ',', '\\')
 
 /** Wie das Kuvert auf der Druckseite liegt (ADR-0001); bisher nur mittig. */
 @Serializable
