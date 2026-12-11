@@ -68,8 +68,8 @@ im Issue oder am Code – nicht hier.
   den Befund; sonst behebt ihn die Änderung. Vor jedem Umbau, der einen
   Befund behebt, lädt der Agent den Skill `code-health`.
 - CodeScene analysiert jeden Pull Request über seine GitHub-App; die Quality
-  Gates stehen in `.codescene/custom-quality-gates.json`. Pflicht für den
-  Merge ist der Check nicht.
+  Gates stehen in `.codescene/custom-quality-gates.json` (ADR-0006). Pflicht
+  für den Merge ist der Check nicht.
 
 ## Agent skills
 
