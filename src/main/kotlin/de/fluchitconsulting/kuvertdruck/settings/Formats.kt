@@ -55,9 +55,8 @@ fun Settings.catalog(): List<CatalogEntry> {
     return (builtIn + own).onEach { requireMarkenlageInside(it.format) }
 }
 
-/** Ein Name in zwei Schreibweisen hieße für die Wahl ohne Rücksicht auf Groß- und Kleinschreibung zweimal dasselbe. */
 private fun Settings.requireDistinctNames() {
-    formats.keys.groupBy { it.lowercase() }.values.firstOrNull { it.size > 1 }?.let { names ->
+    sameNames(formats.keys)?.let { names ->
         throw SettingsException("formate: ${names.joinToString(" und ") { "„$it“" }} sind dasselbe Kuvertformat.")
     }
 }
@@ -87,16 +86,13 @@ private fun overriddenMarkenlage(name: String, entry: FormatEntry): Markenlage {
 
 private fun ownFormat(name: String, entry: FormatEntry): Kuvertformat {
     if (!isUsableName(name)) {
-        throw SettingsException("formate: „$name“ taugt nicht als Name eines Kuvertformats; ohne Leerzeichen, nicht mit - vorn.")
+        throw SettingsException("formate: „$name“ taugt nicht als Name eines Kuvertformats; $NAME_RULE.")
     }
     val width = entry.widthMm ?: incomplete(name)
     val height = entry.heightMm ?: incomplete(name)
     val markenlage = entry.markenlage ?: incomplete(name)
     return Kuvertformat(name, width, height, markenlage.toMarkenlage())
 }
-
-/** Ein Name, der auf der Kommandozeile als ein Argument ankommt und nicht als Option gilt. */
-private fun isUsableName(name: String) = name.isNotBlank() && !name.startsWith("-") && name.none { it.isWhitespace() }
 
 private fun incomplete(name: String): Nothing =
     throw SettingsException("formate: Das eigene Kuvertformat „$name“ braucht breite, hoehe und markenlage.")

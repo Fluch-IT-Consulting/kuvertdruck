@@ -26,7 +26,16 @@ data class Settings(
     @SerialName("standardformat") @EncodeDefault(EncodeDefault.Mode.NEVER) val defaultFormat: String? = null,
     @SerialName("profile") val profiles: Map<String, Druckerprofil> = emptyMap(),
     @SerialName("formate") val formats: Map<String, FormatEntry> = emptyMap(),
-)
+) {
+    init {
+        profiles.keys.firstOrNull { !isUsableName(it) }?.let {
+            throw SettingsException("profile: „$it“ taugt nicht als Name eines Druckerprofils; $NAME_RULE.")
+        }
+        sameNames(profiles.keys)?.let { names ->
+            throw SettingsException("profile: ${names.joinToString(" und ") { "„$it“" }} sind dasselbe Druckerprofil.")
+        }
+    }
+}
 
 @Serializable
 data class Druckerprofil(

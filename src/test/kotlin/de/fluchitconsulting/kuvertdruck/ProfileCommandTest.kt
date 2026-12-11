@@ -261,6 +261,16 @@ class ProfileCommandTest : FunSpec({
         w.settings.exists() shouldBe false
     }
 
+    test("ein Name mit Leerzeichen wird abgelehnt, denn die Hinweise zum Kopieren setzen ihn ohne Anführungszeichen ein") {
+        val w = Workspace(tempdir().toPath())
+
+        val result = w.run("profil", "neu", "Mein Drucker", "--drucker", "HP_LaserJet")
+
+        result.exitCode shouldBe 1
+        result.err shouldContain "„Mein Drucker“ taugt nicht als Name eines Druckerprofils; ohne Leerzeichen, nicht mit - vorn."
+        w.settings.exists() shouldBe false
+    }
+
     test("fehlt lpstat, sagt die Meldung, dass CUPS gebraucht wird") {
         val directory = tempdir().toPath()
         val runner = RecordingRunner { throw java.io.IOException("Cannot run program \"lpstat\"") }
