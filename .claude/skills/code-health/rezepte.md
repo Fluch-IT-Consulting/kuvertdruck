@@ -62,6 +62,18 @@ eingetragen ist.
   die `Nothing` liefert.
 - **Beleg**: #11, `settings/Formats.kt` 8.81 → 10.0.
 
+### Ein Zweig weniger statt eines Helfers, wenn die Argumente vorgegeben sind
+
+- **Befund**: Complex Method knapp an der Schwelle (`withNewProfile`, cc = 9)
+  in einer Datei, deren Funktionen überwiegend `String` nehmen.
+- **Bedingungen**: Ein Issue gibt die rohen Werte als Argumente vor, und ein
+  Zweig der Funktion kann nie greifen, etwa der Elvis auf die Meldung einer
+  `IllegalArgumentException` aus `require`, die immer eine trägt.
+- **Grenzen**: Nur, wo der Zweig wirklich tot ist; sonst ändert sich das
+  Verhalten. Ein herausgezogener Helfer wäre hier eine Messfalle, siehe dort.
+- **Mechanismus**: `e.message ?: "…"` wird `e.message.orEmpty()`.
+- **Beleg**: #22, `settings/Profiles.kt` 9.68 → 10.0.
+
 ## Bleibende Befunde
 
 ### Überschreibungen von PDFBox' `PDFGraphicsStreamEngine`
@@ -75,5 +87,19 @@ eingetragen ist.
 - **Beleg**: #4, `bogen/StrokedLines.kt` 9.38.
 
 ## Messfallen
+
+### Ein Helfer kippt das Verhältnis der primitiven Argumente
+
+- **Befund**: Primitive Obsession und String Heavy Function Arguments tauchen
+  auf, nachdem ein Schritt eine Complex Method behoben hat.
+- **Bedingungen**: Die Datei liegt mit ihrem Anteil an `String`-Argumenten
+  knapp unter der Schwelle, und der Schritt zieht einen Teil der Funktion in
+  einen Helfer. Nimmt der Helfer selbst `String`, steigt der Anteil; nimmt er
+  ein Lambda, sinkt die Zahl der Funktionen ohne `String` nicht genug.
+- **Grenzen**: Gemessen an einer Datei mit sieben Funktionen; bei mehr
+  Funktionen fällt ein Helfer weniger ins Gewicht.
+- **Beleg**: #22, `settings/Profiles.kt` 9.68 (Complex Method) → 9.38 mit
+  einem Helfer über drei `String` → 9.68 (String Heavy) mit einem Helfer über
+  ein Lambda. Gegriffen hat „Ein Zweig weniger statt eines Helfers“.
 
 ## Fehlschläge
