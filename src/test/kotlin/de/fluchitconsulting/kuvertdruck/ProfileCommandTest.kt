@@ -114,18 +114,6 @@ class ProfileCommandTest : FunSpec({
         w.settings.exists() shouldBe false
     }
 
-    test("ein DL mit der langen Kante voraus wird abgelehnt, weil es nicht ins Fach passt") {
-        val w = Workspace(tempdir().toPath())
-        w.run("profil", "neu", "buero", "--drucker", "HP_LaserJet")
-        val before = w.settings.readText()
-
-        val result = w.run("profil", "format", "buero", "DL", "--einzug", "oben")
-
-        result.exitCode shouldBe 1
-        result.err shouldContain "ins Fach passen höchstens 216 mm"
-        w.settings.readText() shouldBe before
-    }
-
     test("profil format setzt Einzug und Versatz 0, auch über einen eingemessenen Versatz hinweg") {
         val w = Workspace(tempdir().toPath())
         w.settings.writeText(

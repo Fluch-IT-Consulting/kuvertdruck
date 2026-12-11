@@ -76,7 +76,7 @@ class EinmessenCommandTest : FunSpec({
             .getValue("buero")
             .formats
             .getValue("DL")
-            .versatzX shouldBe 0.1
+            .versatz.xMm shouldBe 0.1
     }
 
     test("ein Abstand, der keine Zahl ist, wird abgelehnt") {

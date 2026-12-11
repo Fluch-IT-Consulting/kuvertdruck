@@ -33,7 +33,8 @@ private fun Settings.defaultProfileName(): String =
 
 /**
  * Profil und Kuvertformat für einen Aufruf. Ohne [formatName] gilt das Standardformat der Einstellungen, sonst das
- * einzige im Profil eingemessene. Ein Format, das im Profil nicht eingemessen ist, ist ein Fehler.
+ * einzige im Profil eingemessene. Ein Format, das im Profil nicht eingemessen ist oder nicht ins Fach passt, ist ein
+ * Fehler.
  */
 fun Settings.select(profileName: String?, formatName: String?): Selection {
     val (name, profile) = profile(profileName)
@@ -42,7 +43,9 @@ fun Settings.select(profileName: String?, formatName: String?): Selection {
     val einmessung =
         profile.formats.entryNamed(format.name)?.value
             ?: throw SettingsException("${format.name} ist im Druckerprofil „$name“ nicht eingemessen.")
-    return Selection(name, profile, KuvertPlacement(format, einmessung.einzug, einmessung.versatz))
+    val placement = KuvertPlacement(format, einmessung.einzug, einmessung.versatz)
+    placement.trayProblem()?.let { throw SettingsException(it) }
+    return Selection(name, profile, placement)
 }
 
 private fun onlyFormat(profileName: String, profile: Druckerprofil): String =

@@ -22,7 +22,6 @@ class TestseiteCommand(private val environment: Environment) : CoreCliktCommand(
 
     override fun run() {
         val chosen = selection.select(environment)
-        chosen.placement.trayProblem()?.let { fail(it) }
         val job = chosen.printJob().let { if (outline) it.copy(mediaType = PLAIN_MEDIA_TYPE) else it }
         Cups(environment.runner).print(testseite(chosen.placement, outline), job)
         echo("Testseite für ${chosen.placement.format}, ${chosen.placement.einzug.description}, an ${job.printer}.")

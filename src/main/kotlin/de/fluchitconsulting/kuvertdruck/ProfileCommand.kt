@@ -13,7 +13,6 @@ import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.printer.Cups
 import de.fluchitconsulting.kuvertdruck.settings.DEFAULT_MEDIA_TYPE
 import de.fluchitconsulting.kuvertdruck.settings.DEFAULT_TRAY
-import de.fluchitconsulting.kuvertdruck.settings.Druckerprofil
 import de.fluchitconsulting.kuvertdruck.settings.Settings
 import de.fluchitconsulting.kuvertdruck.settings.effectiveDefaultProfile
 import de.fluchitconsulting.kuvertdruck.settings.profile
@@ -54,10 +53,11 @@ private class NewProfileCommand(private val environment: Environment) : CoreClik
     override fun help(context: Context) = "Legt ein Druckerprofil an; das erste wird Standardprofil."
 
     override fun run() {
-        val profile = settingsValue { Druckerprofil(printer = printer, tray = tray, mediaType = mediaType) }
-        val settings = environment.settingsFile.load().withNewProfile(name, profile)
-        Cups(environment.runner).requirePrinter(printer)
-        environment.settingsFile.save(settings)
+        val cups = Cups(environment.runner)
+        val settings =
+            environment.settingsFile.update { settings ->
+                settings.withNewProfile(name, printer, tray, mediaType).also { cups.requirePrinter(printer) }
+            }
         echo(profileLines(settings, name).joinToString("\n"))
         echo("Als Nächstes: kuvertdruck profil format $name <kuvert> --einzug <kante>")
     }
@@ -75,7 +75,7 @@ private class ProfileFormatCommand(private val environment: Environment) : CoreC
             "danach testseite und einmessen."
 
     override fun run() {
-        val settings = environment.updateSettings { it.withFormat(name, format, einzug) }
+        val settings = environment.settingsFile.update { it.withFormat(name, format, einzug) }
         echo(profileLines(settings, name).joinToString("\n"))
         echo("Als Nächstes: kuvertdruck testseite --profil $name --kuvert $format")
     }
@@ -96,7 +96,7 @@ private class ShowProfileCommand(private val environment: Environment) : CoreCli
 
     override fun help(context: Context) = "Zeigt ein Druckerprofil mit seinen eingemessenen Kuvertformaten."
 
-    override fun run() = echo(profileLines(environment.settingsFile.load(), name).joinToString("\n"))
+    override fun run() = echo(environment.settingsFile.read { profileLines(it, name) }.joinToString("\n"))
 }
 
 private class DefaultProfileCommand(private val environment: Environment) : CoreCliktCommand(name = "standard") {
@@ -105,7 +105,7 @@ private class DefaultProfileCommand(private val environment: Environment) : Core
     override fun help(context: Context) = "Macht ein Druckerprofil zum Standardprofil."
 
     override fun run() {
-        val settings = environment.updateSettings { it.withDefaultProfile(name) }
+        val settings = environment.settingsFile.update { it.withDefaultProfile(name) }
         echo("Standardprofil: ${settings.defaultProfile}")
     }
 }
@@ -116,12 +116,12 @@ private class DeleteProfileCommand(private val environment: Environment) : CoreC
     override fun help(context: Context) = "Löscht ein Druckerprofil; war es das Standardprofil, wird das erste übrige eines."
 
     override fun run() {
-        val removed =
-            environment.settingsFile
-                .load()
-                .profile(name)
-                .name
-        val settings = environment.updateSettings { it.withoutProfile(name) }
+        lateinit var removed: String
+        val settings =
+            environment.settingsFile.update {
+                removed = it.profile(name).name
+                it.withoutProfile(name)
+            }
         echo("Gelöscht: $removed")
         echo("Standardprofil: ${settings.defaultProfile ?: "keines"}")
     }
@@ -148,11 +148,3 @@ private fun profileLines(settings: Settings, name: String): List<String> {
         }
     return header + formats.ifEmpty { listOf("  noch kein Kuvertformat eingemessen") }
 }
-
-/** Was die Einstellungen beim Lesen ablehnen, lehnt auch das Kommando ab, mit derselben Meldung. */
-private fun <T> settingsValue(build: () -> T): T =
-    try {
-        build()
-    } catch (e: IllegalArgumentException) {
-        fail(e.message ?: "ungültiger Wert")
-    }

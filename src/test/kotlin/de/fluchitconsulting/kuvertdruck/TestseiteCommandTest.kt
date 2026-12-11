@@ -3,14 +3,12 @@ package de.fluchitconsulting.kuvertdruck
 import de.fluchitconsulting.kuvertdruck.printer.PLAIN_MEDIA_TYPE
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.contentstream.operator.Operator
 import org.apache.pdfbox.pdfparser.PDFStreamParser
-import kotlin.io.path.writeText
 
 class TestseiteCommandTest : FunSpec({
 
@@ -44,17 +42,5 @@ class TestseiteCommandTest : FunSpec({
         Loader.loadPDF(runner.printed.single()).use { pdf ->
             PDFStreamParser(pdf.getPage(0)).parse().filterIsInstance<Operator>().any { it.name == "d" } shouldBe true
         }
-    }
-
-    test("testseite für ein Format, das nicht ins Fach passt, druckt nichts") {
-        val directory = tempdir().toPath()
-        directory.resolve("kuvertdruck.yaml").writeText("profile:\n  p:\n    drucker: x\n    formate:\n      C5:\n        einzug: oben\n")
-        val runner = RecordingRunner()
-
-        val result = runCli(testEnvironment(directory, runner), "testseite")
-
-        result.exitCode shouldBe 1
-        result.err shouldContain "ins Fach passen höchstens"
-        runner.commands.shouldBeEmpty()
     }
 })

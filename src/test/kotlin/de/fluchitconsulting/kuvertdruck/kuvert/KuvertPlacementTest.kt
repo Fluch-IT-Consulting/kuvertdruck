@@ -3,7 +3,6 @@ package de.fluchitconsulting.kuvertdruck.kuvert
 import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -115,10 +114,7 @@ class KuvertPlacementTest : FunSpec({
     test("ein DL mit der langen Kante voraus passt nicht ins Fach") {
         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
 
-        val problems = KuvertPlacement(dl, Einzug.TOP).problems(90.0, 47.0)
-
-        problems shouldHaveSize 1
-        problems.single() shouldContain "220 mm breit"
+        KuvertPlacement(dl, Einzug.TOP).trayProblem()!! shouldContain "220 mm breit"
     }
 
     test("ein Kuvert, das in Einzugsrichtung länger ist als die A4-Seite, passt nicht") {

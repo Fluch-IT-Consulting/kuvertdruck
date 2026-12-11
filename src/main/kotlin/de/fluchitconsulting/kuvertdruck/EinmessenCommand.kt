@@ -39,7 +39,7 @@ class EinmessenCommand(private val environment: Environment) : CoreCliktCommand(
         sizeWarnings(format, measured).forEach { echo("Warnung: $it", err = true) }
         val old = chosen.placement.versatz
         val new = old.corrected(measured)
-        environment.updateSettings { it.withVersatz(chosen.profileName, format.name, new) }
+        environment.settingsFile.update { it.withVersatz(chosen.profileName, format.name, new) }
         echo("Versatz für ${format.name} im Druckerprofil ${chosen.profileName}:")
         echo("  x ${old.xMm.formatMm()} → ${new.xMm.formatMm()} mm")
         echo("  y ${old.yMm.formatMm()} → ${new.yMm.formatMm()} mm")
