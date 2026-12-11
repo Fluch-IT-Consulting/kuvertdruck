@@ -3,6 +3,7 @@ package de.fluchitconsulting.kuvertdruck
 import de.fluchitconsulting.kuvertdruck.printer.CommandRunner
 import de.fluchitconsulting.kuvertdruck.printer.ProcessResult
 import de.fluchitconsulting.kuvertdruck.settings.SettingsFile
+import io.kotest.matchers.shouldBe
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Path
@@ -28,4 +29,9 @@ fun runCli(environment: Environment, vararg args: String): CliResult {
     val err = ByteArrayOutputStream()
     val code = execute(arrayOf(*args), PrintStream(out, true, Charsets.UTF_8), PrintStream(err, true, Charsets.UTF_8), environment)
     return CliResult(code, out.toString(Charsets.UTF_8), err.toString(Charsets.UTF_8))
+}
+
+/** Die Argumente [part] stehen am Stück im Aufruf. */
+infix fun List<String>.shouldContainRun(part: List<String>) {
+    windowed(part.size).any { it == part } shouldBe true
 }

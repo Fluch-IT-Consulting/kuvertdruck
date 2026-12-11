@@ -45,13 +45,6 @@ class ProfileCommand(environment: Environment) : CoreCliktCommand(name = "profil
     }
 }
 
-/** Liest die Einstellungen, ändert sie und schreibt sie zurück; Werte bleiben, Kommentare nicht. */
-private fun Environment.updateSettings(change: (Settings) -> Settings): Settings {
-    val updated = change(settingsFile.load())
-    settingsFile.save(updated)
-    return updated
-}
-
 private class NewProfileCommand(private val environment: Environment) : CoreCliktCommand(name = "neu") {
     private val name by argument("name", help = "Der Name des Druckerprofils")
     private val printer by option("--drucker", help = "Der Name des Druckers in CUPS, wie ihn lpstat -p nennt").required()

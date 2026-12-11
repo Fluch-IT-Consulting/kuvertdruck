@@ -2,6 +2,7 @@ package de.fluchitconsulting.kuvertdruck.settings
 
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.Versatz
 
 /** Das Standardprofil, wie es gilt: das eingetragene, wenn es das Profil gibt, ohne Eintrag das einzige. */
 fun Settings.effectiveDefaultProfile(): String? =
@@ -47,4 +48,14 @@ fun Settings.withFormat(profileName: String, formatName: String, einzug: Einzug)
             named.profile.formats.mapValues { if (it.key == old.key) entry else it.value }
         }
     return copy(profiles = profiles + (named.name to named.profile.copy(formats = formats)))
+}
+
+/** Der neue Versatz eines im Profil eingetragenen Formats. */
+fun Settings.withVersatz(profileName: String, formatName: String, versatz: Versatz): Settings {
+    val named = profile(profileName)
+    val entry =
+        named.profile.formats.entryNamed(formatName)
+            ?: throw SettingsException("$formatName ist im Druckerprofil „${named.name}“ nicht eingetragen.")
+    val updated = entry.value.copy(versatzX = versatz.xMm, versatzY = versatz.yMm)
+    return copy(profiles = profiles + (named.name to named.profile.copy(formats = named.profile.formats + (entry.key to updated))))
 }
