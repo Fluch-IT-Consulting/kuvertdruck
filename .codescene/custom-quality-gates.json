@@ -4,7 +4,7 @@
       "matching_content_path": "**/*",
       "matching_content_path_doc": "Jede Datei, auch Testcode: Abgesichert wird jede geänderte Datei.",
       "quality_gates": "clean_code_collective",
-      "quality_gates_doc": "Jede gesunkene Code Health ist ein Befund. Der Check ist keine Pflicht für den Merge; ein roter Check ist eine Frage und keine Aufgabe."
+      "quality_gates_doc": "Jede gesunkene Code Health ist ein Befund. Der Check ist keine Pflicht für den Merge; ein roter Check ist eine Frage und keine Aufgabe (ADR-0006)."
     }
   ]
 }
