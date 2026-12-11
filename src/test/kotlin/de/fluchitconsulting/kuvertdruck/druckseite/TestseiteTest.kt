@@ -12,6 +12,7 @@ import io.kotest.datatest.withData
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import org.apache.pdfbox.Loader
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.apache.pdfbox.text.PDFTextStripper
 import org.apache.pdfbox.text.TextPosition
@@ -25,7 +26,7 @@ private val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
 private val c5 = Kuvertformat.BUILT_IN.first { it.name == "C5" }
 
 private fun KuvertPlacement.render(outline: Boolean): BufferedImage =
-    testseite(this, outline).use { PDFRenderer(it).renderImageWithDPI(0, DPI) }
+    Loader.loadPDF(testseite(this, outline)).use { PDFRenderer(it).renderImageWithDPI(0, DPI) }
 
 /** Der Pixel, auf dem der Punkt (u, v) des Kuverts landet. */
 private fun KuvertPlacement.pixel(image: BufferedImage, u: Double, v: Double): Pair<Int, Int> {
@@ -104,7 +105,7 @@ class TestseiteTest : FunSpec({
                         determinants += m.scaleX * m.scaleY - m.shearX * m.shearY
                     }
                 }
-            testseite(placement, outline = false).use { stripper.getText(it) }
+            Loader.loadPDF(testseite(placement, outline = false)).use { stripper.getText(it) }
 
             determinants.isNotEmpty() shouldBe true
             determinants.all { it > 0 } shouldBe true
@@ -122,7 +123,7 @@ class TestseiteTest : FunSpec({
     test("Platz der Marke und Anleitung stehen als Text in Leserichtung darauf") {
         // Ungedreht, damit der Textleser die Wörter am Stück liefert.
         val c6 = Kuvertformat.BUILT_IN.first { it.name == "C6" }
-        val text = testseite(KuvertPlacement(c6, Einzug.TOP), outline = false).use { PDFTextStripper().getText(it) }
+        val text = Loader.loadPDF(testseite(KuvertPlacement(c6, Einzug.TOP), outline = false)).use { PDFTextStripper().getText(it) }
 
         text shouldContain "MARKE"
         text shouldContain "90 × 47 mm"

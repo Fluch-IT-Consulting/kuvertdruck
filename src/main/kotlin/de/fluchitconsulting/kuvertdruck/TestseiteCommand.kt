@@ -7,9 +7,7 @@ import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import de.fluchitconsulting.kuvertdruck.druckseite.testseite
 import de.fluchitconsulting.kuvertdruck.printer.Cups
-
-/** Die CUPS-Papiersorte für den Probedruck mit Umriss auf Normalpapier. */
-const val PLAIN_MEDIA_TYPE = "Plain"
+import de.fluchitconsulting.kuvertdruck.printer.PLAIN_MEDIA_TYPE
 
 /** Ihr Zweck ist der Ausdruck, also druckt sie direkt (#9). */
 class TestseiteCommand(private val environment: Environment) : CoreCliktCommand(name = "testseite") {
@@ -26,10 +24,7 @@ class TestseiteCommand(private val environment: Environment) : CoreCliktCommand(
         val chosen = selection.select(environment)
         chosen.placement.trayProblem()?.let { fail(it) }
         val job = chosen.printJob().let { if (outline) it.copy(mediaType = PLAIN_MEDIA_TYPE) else it }
-        withTemporaryPdf { temporary ->
-            testseite(chosen.placement, outline).use { saveReplacing(it, temporary) }
-            Cups(environment.runner).print(temporary, job)
-        }
+        Cups(environment.runner).print(testseite(chosen.placement, outline), job)
         echo("Testseite für ${chosen.placement.format}, ${chosen.placement.einzug.description}, an ${job.printer}.")
         if (outline) {
             echo("Normalpapier mittig in Fach ${job.tray} einlegen, dann ein Kuvert auf den Umriss legen und prüfen, ob alles passt.")

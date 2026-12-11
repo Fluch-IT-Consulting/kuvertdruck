@@ -16,27 +16,28 @@ import org.apache.pdfbox.util.Matrix
 import java.awt.geom.AffineTransform
 import java.awt.geom.Point2D
 import java.awt.geom.Rectangle2D
+import java.io.ByteArrayOutputStream
 
 /**
  * Die Testseite zum Einmessen: ein Rahmen genau [FRAME_INSET_MM] innerhalb der Kuvertkanten, der Platz der Marke mit
  * Beschriftung in Leserichtung und eine kurze Anleitung. Nichts liegt außerhalb des Kuverts, damit kein Toner
  * daneben geht; nur mit [outline] kommt der Umriss des Kuverts dazu, für einen Probedruck auf Normalpapier.
  */
-fun testseite(placement: KuvertPlacement, outline: Boolean): PDDocument {
-    val document = PDDocument()
-    val page = PDPage(PDRectangle.A4)
-    document.addPage(page)
-    PDPageContentStream(document, page).use { stream ->
-        val canvas = KuvertCanvas(stream, placement.toPage())
-        val format = placement.format
-        val kuvert = Rectangle2D.Double(0.0, 0.0, format.widthMm, format.heightMm)
-        if (outline) canvas.dashedRect(kuvert)
-        canvas.frame(kuvert)
-        canvas.markePlace(placement.markeOnKuvert(MARKE_WIDTH_MM, MARKE_HEIGHT_MM))
-        canvas.instructions(placement, outline)
+fun testseite(placement: KuvertPlacement, outline: Boolean): ByteArray =
+    PDDocument().use { document ->
+        val page = PDPage(PDRectangle.A4)
+        document.addPage(page)
+        PDPageContentStream(document, page).use { stream ->
+            val canvas = KuvertCanvas(stream, placement.toPage())
+            val format = placement.format
+            val kuvert = Rectangle2D.Double(0.0, 0.0, format.widthMm, format.heightMm)
+            if (outline) canvas.dashedRect(kuvert)
+            canvas.frame(kuvert)
+            canvas.markePlace(placement.markeOnKuvert(MARKE_WIDTH_MM, MARKE_HEIGHT_MM))
+            canvas.instructions(placement, outline)
+        }
+        ByteArrayOutputStream().also { document.save(it) }.toByteArray()
     }
-    return document
-}
 
 private class TextStyle(val font: PDType1Font, val size: Float)
 

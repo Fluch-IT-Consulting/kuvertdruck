@@ -1,8 +1,10 @@
 package de.fluchitconsulting.kuvertdruck.printer
 
 import java.io.IOException
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import kotlin.io.path.writeBytes
 
 /** Die Meldung ist für den Benutzer. */
 class PrinterException(message: String) : RuntimeException(message)
@@ -48,13 +50,18 @@ object SystemCommandRunner : CommandRunner {
     }
 }
 
+/** Die CUPS-Papiersorte für den Probedruck mit Umriss auf Normalpapier. */
+const val PLAIN_MEDIA_TYPE = "Plain"
+
 data class PrintJob(val printer: String, val tray: String, val mediaType: String)
 
 /**
  * Der Aufruf von `lp` mit den festen Optionen aus ADR-0002: Keine Skalierung und keine Zentrierung bleibt dem
  * Treiber überlassen, sonst verschiebt sich die Marke gegenüber dem eingemessenen Versatz.
+ *
+ * Eine neue Option gehört auch in [printDialogHint]: Wer über den Betrachter druckt, muss sie im Dialog wählen.
  */
-fun lpCommand(file: Path, job: PrintJob): List<String> =
+private fun lpCommand(file: Path, job: PrintJob): List<String> =
     listOf("lp", "-d", job.printer) +
         listOf(
             "media=A4",
@@ -65,14 +72,27 @@ fun lpCommand(file: Path, job: PrintJob): List<String> =
         ).flatMap { listOf("-o", it) } +
         file.toString()
 
+/**
+ * Was im Druckdialog des Betrachters zu wählen ist, damit er druckt wie [lpCommand] (ADR-0002). Der Dialog zeigt Fach
+ * und Papiersorte mit den Texten des Treibers; die Schlüsselwörter aus dem Profil nennt `lpoptions -l`.
+ */
+fun printDialogHint(tray: String, mediaType: String) =
+    "Im Druckdialog: Papierformat A4, „Skalieren: 100 %“ statt „Einpassen“, einseitig, Fach und Papiersorte wie im " +
+        "Druckerprofil (InputSlot $tray, MediaType $mediaType) – sonst stimmt die eingemessene Lage nicht."
+
 /** Drucken und Drucker prüfen über die Kommandos von CUPS. */
 class Cups(private val runner: CommandRunner) {
-    fun print(file: Path, job: PrintJob) {
-        val result = run(lpCommand(file, job))
-        if (result.exitCode != 0) {
-            throw PrinterException("Der Druckauftrag an ${job.printer} ist gescheitert (lp: ${result.exitCode}). ${result.output}".trim())
+    /** Druckt [pdf] über eine temporäre Datei, die danach wieder verschwindet. */
+    fun print(pdf: ByteArray, job: PrintJob) =
+        withTemporaryPdf { file ->
+            file.writeBytes(pdf)
+            val result = run(lpCommand(file, job))
+            if (result.exitCode != 0) {
+                throw PrinterException(
+                    "Der Druckauftrag an ${job.printer} ist gescheitert (lp: ${result.exitCode}). ${result.output}".trim(),
+                )
+            }
         }
-    }
 
     /** Bricht ab, wenn CUPS den Drucker nicht kennt. */
     fun requirePrinter(printer: String) {
@@ -90,4 +110,15 @@ class Cups(private val runner: CommandRunner) {
                 "${command.first()} lässt sich nicht starten (${e.message}). Kuvertdruck braucht dafür CUPS, das es unter macOS und Linux gibt.",
             )
         }
+}
+
+private fun <T> withTemporaryPdf(use: (Path) -> T): T {
+    val temporary = Files.createTempFile("kuvertdruck-", ".pdf")
+    // Die Datei kann Anschriften und gültiges Porto tragen; finally läuft bei Ctrl-C nicht, deleteOnExit schon.
+    temporary.toFile().deleteOnExit()
+    try {
+        return use(temporary)
+    } finally {
+        Files.deleteIfExists(temporary)
+    }
 }

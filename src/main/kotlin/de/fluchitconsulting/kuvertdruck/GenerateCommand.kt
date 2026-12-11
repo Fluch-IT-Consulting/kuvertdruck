@@ -35,7 +35,7 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
         if (target.exists() && Files.isSameFile(target, bogen)) fail("Die Druckseiten würden den Bogen $bogen überschreiben.")
         val viewer = Viewer(environment.runner, environment.osName)
         // Vor dem Schreiben: Auf einem System ohne Betrachter soll --zeigen gar nicht erst anfangen.
-        if (show) viewer.command(target)
+        if (show) viewer.requireSupported()
         val druckseiten = druckseiten(bogen, placement, number)
         saveReplacing(druckseiten.pdf, target)
         echo(target.toString())

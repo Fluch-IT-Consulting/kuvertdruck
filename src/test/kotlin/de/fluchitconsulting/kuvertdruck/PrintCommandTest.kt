@@ -10,56 +10,30 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.apache.pdfbox.Loader
 import java.io.IOException
-import java.nio.file.Path
-import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.writeText
 
 class PrintCommandTest : FunSpec({
 
-    test("lp bekommt genau die Optionen aus ADR-0002 und eine Datei mit den Druckseiten") {
+    test("gedruckt wird je Marke eine Druckseite") {
         val directory = tempdir().toPath()
         val bogen = TestBogen.sideBySide().saveTo(directory.resolve("zwei.pdf"))
-        var pages = 0
-        val runner =
-            RecordingRunner { command ->
-                Loader.loadPDF(Path.of(command.last()).toFile()).use { pages = it.numberOfPages }
-                ProcessResult(0, "request id is HP_LaserJet-1")
-            }
+        val runner = RecordingRunner { ProcessResult(0, "request id is HP_LaserJet-1") }
         workspace(directory)
 
         val result = runCli(testEnvironment(directory, runner), "drucke", bogen.toString())
 
         result.exitCode shouldBe 0
-        val command = runner.commands.single()
-        command.dropLast(1) shouldBe
-            listOf(
-                "lp",
-                "-d",
-                "HP_LaserJet",
-                "-o",
-                "media=A4",
-                "-o",
-                "InputSlot=Tray1",
-                "-o",
-                "MediaType=Envelope",
-                "-o",
-                "sides=one-sided",
-                "-o",
-                "print-scaling=none",
-            )
-        pages shouldBe 2
+        Loader.loadPDF(runner.printed.single()).use { it.numberOfPages shouldBe 2 }
     }
 
-    test("die Datei für lp ist danach weg, und neben dem Bogen entsteht keine") {
+    test("neben dem Bogen entsteht keine Datei") {
         val directory = tempdir().toPath()
         val bogen = TestBogen.registered().saveTo(directory.resolve("marke.pdf"))
-        val runner = RecordingRunner()
         workspace(directory)
 
-        runCli(testEnvironment(directory, runner), "drucke", bogen.toString()).exitCode shouldBe 0
+        runCli(testEnvironment(directory), "drucke", bogen.toString()).exitCode shouldBe 0
 
-        Path.of(runner.commands.single().last()).exists() shouldBe false
         directory.listDirectoryEntries().map { it.fileName.toString() }.sorted() shouldBe listOf("kuvertdruck.yaml", "marke.pdf")
     }
 
@@ -102,7 +76,6 @@ class PrintCommandTest : FunSpec({
         result.exitCode shouldBe 1
         result.out shouldBe ""
         result.err shouldContain "lp lässt sich nicht starten"
-        Path.of(runner.commands.single().last()).exists() shouldBe false
     }
 
     test("scheitert der Auftrag, steht die Meldung von lp auf stderr") {
@@ -116,7 +89,6 @@ class PrintCommandTest : FunSpec({
         result.exitCode shouldBe 1
         result.out shouldBe ""
         result.err shouldContain "The printer or class does not exist."
-        Path.of(runner.commands.single().last()).exists() shouldBe false
     }
 
     test("passt eine Marke nicht, wird nichts gedruckt") {

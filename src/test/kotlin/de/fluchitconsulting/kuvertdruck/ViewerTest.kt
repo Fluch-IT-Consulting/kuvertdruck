@@ -29,9 +29,10 @@ class ViewerTest : FunSpec({
         Viewer(RecordingRunner(), "Linux").command(Path.of("/tmp/a.kuvert.pdf")) shouldBe listOf("xdg-open", "/tmp/a.kuvert.pdf")
     }
 
-    test("anderswo ist --zeigen ein Fehler") {
-        shouldThrow<PrinterException> { Viewer(RecordingRunner(), "Windows 11").command(Path.of("a.pdf")) }.message shouldContain
+    test("anderswo ist --zeigen ein Fehler, und das zeigt sich vorab") {
+        shouldThrow<PrinterException> { Viewer(RecordingRunner(), "Windows 11").requireSupported() }.message shouldContain
             "macOS und Linux"
+        shouldThrow<PrinterException> { Viewer(RecordingRunner(), "Windows 11").command(Path.of("a.pdf")) }
     }
 
     test("erzeuge --zeigen öffnet die erzeugte Datei und nennt auf stderr, was im Druckdialog zu wählen ist") {
