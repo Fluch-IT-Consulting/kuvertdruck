@@ -4,8 +4,11 @@ import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.CoreCliktCommand
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
+import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
+import de.fluchitconsulting.kuvertdruck.printer.Viewer
+import de.fluchitconsulting.kuvertdruck.printer.printDialogHint
 import java.nio.file.Files
 import kotlin.io.path.exists
 import kotlin.io.path.nameWithoutExtension
@@ -17,15 +20,28 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
     private val number by markeNumberOption()
     private val output by option("-o", "--ausgabe", help = "Die Datei mit den Druckseiten; ohne die Angabe <bogen>.kuvert.pdf")
         .path(canBeDir = false)
+    private val show by option(
+        "--zeigen",
+        help = "Die Datei danach im Betrachter des Systems öffnen, um über dessen Druckdialog zu drucken",
+    ).flag()
 
     override fun help(context: Context) = "Erzeugt aus einem Bogen je Marke eine Druckseite und schreibt sie in eine PDF-Datei."
 
     override fun run() {
-        val placement = selection.select(environment).placement
+        val chosen = selection.select(environment)
+        val placement = chosen.placement
         val target = output ?: bogen.resolveSibling("${bogen.nameWithoutExtension}.kuvert.pdf")
         if (target.exists() && Files.isSameFile(target, bogen)) fail("Die Druckseiten würden den Bogen $bogen überschreiben.")
+        val viewer = Viewer(environment.runner, environment.osName)
+        // Vor dem Schreiben: Auf einem System ohne Betrachter soll --zeigen gar nicht erst anfangen.
+        if (show) viewer.command(target)
         val empfaenger = writeDruckseiten(bogen, number, placement, target)
         echo(target.toString())
         empfaenger.forEachIndexed { index, lines -> echo(druckseiteLine(index + 1, lines)) }
+        if (show) {
+            echo(printDialogHint(chosen.profile.tray, chosen.profile.mediaType), err = true)
+            echo(insertHint(chosen), err = true)
+            viewer.show(target)
+        }
     }
 }

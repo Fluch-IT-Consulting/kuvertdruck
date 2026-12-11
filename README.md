@@ -7,7 +7,96 @@ schneidet jede Marke aus und setzt sie auf eine A4-Seite genau dorthin, wo ein
 mittig eingezogenes Kuvert im Drucker liegt – so lässt sich das Kuvert direkt
 bedrucken, ohne Etikett und ohne Schere.
 
-> **Stand:** Grundgerüst. Die Fachlichkeit entsteht Issue für Issue.
+## Einrichten
+
+Einmal je Drucker ein Druckerprofil anlegen und je Kuvertformat einmessen. Den
+Namen des Druckers nennt `lpstat -p`.
+
+```bash
+kuvertdruck profil neu buero --drucker HP_LaserJet
+kuvertdruck profil format buero DL --einzug rechts
+kuvertdruck testseite --kuvert DL
+kuvertdruck einmessen --kuvert DL --links 9,5 --rechts 10,5 --oben 10 --unten 10
+```
+
+- `--fach` und `--papiersorte` sind die CUPS-Optionen InputSlot und MediaType
+  des Druckers, ohne Angabe `Tray1` und `Envelope`; welche es gibt, nennt
+  `lpoptions -p <drucker> -l`.
+- `--einzug` sagt, welche Kante des Kuverts, auf seine Vorderseite gesehen,
+  zuerst in den Drucker geht: `links`, `rechts`, `oben` oder `unten`.
+- `testseite` druckt einen Rahmen genau 10 mm innerhalb der Kuvertkanten. Mit
+  dem Lineal die vier Abstände vom Rahmen zu den Kanten messen und an
+  `einmessen` geben; es rechnet daraus den Versatz und speichert ihn. Danach
+  eine neue Testseite drucken, bis alle vier Abstände 10 mm sind.
+- `testseite --umriss` druckt zusätzlich den Umriss des Kuverts, für einen
+  ersten Probedruck auf Normalpapier.
+- `profil liste`, `profil zeige`, `profil standard` und `profil loesche`
+  verwalten die Profile; das erste ist das Standardprofil.
+
+## Marken drucken
+
+```bash
+kuvertdruck drucke marke.pdf             # jede Marke auf ein Kuvert
+kuvertdruck drucke marke.pdf --nr 2      # nur die zweite
+kuvertdruck erzeuge marke.pdf            # nur die Datei marke.kuvert.pdf
+kuvertdruck erzeuge marke.pdf --zeigen   # und im Betrachter öffnen
+```
+
+Die Marken zählen in der Reihenfolge, in der die Post den Bogen füllt: Zeile
+für Zeile von oben nach unten, in der Zeile von links nach rechts. Zu jeder
+Druckseite nennt Kuvertdruck den Empfänger, damit klar ist, welches Kuvert
+gerade dran ist.
+
+`drucke` gibt den Auftrag mit festen Optionen an CUPS (`lp`), damit kein
+Treiber die Seite skaliert oder verschiebt. Das geht unter macOS und Linux.
+
+### Über den Druckdialog drucken
+
+`erzeuge --zeigen` öffnet die Druckseiten unter macOS in der Vorschau, unter
+Linux im Standardbetrachter – etwa um auf einem anderen Drucker oder mit
+mehreren Kopien zu drucken. Damit die eingemessene Lage stimmt, im Druckdialog:
+
+- **Papierformat: A4**
+- **Skalieren: 100 %**, nicht „Einpassen“
+- **Beidseitig: aus**
+- **Papierzufuhr** und **Papiersorte** wie im Druckerprofil. Der Dialog zeigt
+  sie mit den Namen des Treibers; `lpoptions -p <drucker> -l` stellt sie den
+  Werten aus dem Profil gegenüber.
+
+`erzeuge --zeigen` nennt das auf stderr noch einmal, dazu, wie das Kuvert
+einzulegen ist.
+
+Unter macOS lässt sich das als Druckvorgabe speichern: im Druckdialog die
+Einstellungen wählen, dann unter **Voreinstellungen** „Aktuelle Einstellungen
+als Voreinstellung sichern …“ und ihr den Namen **Kuvert** geben. Beim nächsten
+Mal genügt es, die Voreinstellung „Kuvert“ zu wählen.
+
+## Einstellungen
+
+Profile und eingemessene Formate stehen in
+`~/.config/kuvertdruck/kuvertdruck.yaml`, oder in
+`$XDG_CONFIG_HOME/kuvertdruck/kuvertdruck.yaml`, wenn die Variable einen
+absoluten Pfad nennt. Die Kommandos schreiben die Datei; von Hand geändert
+werden kann sie auch, die Kommandos behalten dann die Werte, aber weder
+Kommentare noch ausgeschriebene Vorgaben.
+
+```yaml
+standardprofil: buero
+standardformat: DL
+profile:
+  buero:
+    drucker: HP_LaserJet
+    fach: Tray1
+    papiersorte: Envelope
+    formate:
+      DL:
+        einzug: rechts
+        versatz-x: -0.5
+```
+
+Ohne `--profil` gilt das Standardprofil, ohne `--kuvert` das Standardformat
+(`standardformat`, nur von Hand gesetzt), sonst das einzige eingemessene Format
+des Profils.
 
 ## Bauen
 

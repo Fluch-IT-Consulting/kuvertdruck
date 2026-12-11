@@ -21,8 +21,8 @@ class RecordingRunner(private val answer: (List<String>) -> ProcessResult = { Pr
 }
 
 /** Eine Umgebung, die nur [directory] berührt und nichts startet. */
-fun testEnvironment(directory: Path, runner: CommandRunner = RecordingRunner()) =
-    Environment(SettingsFile(directory.resolve("kuvertdruck.yaml")), runner)
+fun testEnvironment(directory: Path, runner: CommandRunner = RecordingRunner(), osName: String = "Mac OS X") =
+    Environment(SettingsFile(directory.resolve("kuvertdruck.yaml")), runner, osName)
 
 fun runCli(environment: Environment, vararg args: String): CliResult {
     val out = ByteArrayOutputStream()
