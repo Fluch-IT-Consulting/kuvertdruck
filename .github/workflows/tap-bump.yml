@@ -1,0 +1,143 @@
+# Hebt nach dem Veröffentlichen eines Releases die Homebrew-Formel im Tap an
+# (#2): url mit der neuen Fassung und sha256.
+#
+# Ausgelöst vom Veröffentlichen und NICHT vom Tag: Der Tag baut einen Entwurf,
+# und eine Formel, die auf ein unveröffentlichtes Asset zeigt, lässt jeden
+# `brew upgrade` ins Leere laufen. Erst hier stimmt sie.
+#
+# Geschrieben wird mit einem Deploy Key, denn der eingebaute GITHUB_TOKEN gilt
+# nur für sein eigenes Repository. Ein Deploy Key hängt an genau einem anderen
+# Repository, ist an keine Person gebunden und läuft nicht ab – ein
+# Fine-grained Token dürfte in dieser Organisation höchstens 366 Tage gelten
+# und risse die Automatik danach still ab.
+#
+# Einzurichten ist dafür einmalig, von einem Menschen (#2). GitHub nimmt
+# denselben Schlüssel nicht zweimal als Deploy Key an; der des
+# Rechnungsgenerators taugt hier also nicht, es braucht einen eigenen:
+#   ssh-keygen -t ed25519 -f tap-deploy -N "" -C "kuvertdruck release -> homebrew-tap"
+#   gh repo deploy-key add tap-deploy.pub --repo Fluch-IT-Consulting/homebrew-tap \
+#     --title release-workflow-kuvertdruck --allow-write
+#   gh secret set TAP_DEPLOY_KEY --repo Fluch-IT-Consulting/kuvertdruck < tap-deploy
+#   rm tap-deploy tap-deploy.pub
+#
+# Beim ersten Release gibt es die Formel im Tap noch nicht; sed fände nichts.
+# Die Reihenfolge ist dann:
+#   1. Deploy Key und Secret wie oben.
+#   2. Diesen Workflow auf main haben, dann dort v0.1.0 taggen: Bei
+#      release-Ereignissen liest Actions die Workflow-Datei vom Commit des Tags.
+#   3. Steht der Release-Entwurf, das Archiv laden und die Prüfsumme nehmen:
+#        gh release download v0.1.0 -p '*.zip' && shasum -a 256 kuvertdruck-0.1.0.zip
+#   4. Formula/kuvertdruck.rb mit dieser url und sha256 in den Tap committen,
+#      dazu die Zeile in der Tabelle seines README.
+#   5. Das Release veröffentlichen; dieser Lauf meldet dann "nichts zu tun".
+name: Tap-Formel anheben
+
+# Von Hand startbar, und das ist mehr als eine Testhilfe: Scheitert der
+# automatische Lauf bei einem echten Release, lässt sich das Anheben damit
+# nachholen, ohne das Release erneut zu veröffentlichen.
+#
+# Nötig wurde es, weil ein Trockenlauf an einem älteren Tag grundsätzlich nicht
+# geht: Bei `release`-Ereignissen liest Actions die Workflow-Datei vom COMMIT
+# DES TAGS und nicht vom Standardzweig. Ein Tag, der vor diesem Workflow
+# entstand, kennt ihn nicht – das Ereignis entsteht, der Lauf nicht
+# (nachgemessen im Rechnungsgenerator).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag eines veröffentlichten Releases, etwa v0.1.0'
+        required: true
+        type: string
+
+# Gelesen werden nur die eigenen Releases; geschrieben wird mit dem Deploy Key.
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    # Eine Vorabfassung hebt die Formel nicht an – sonst bekäme jeder
+    # `brew upgrade` eine Fassung, die niemand für fertig hält. Wer von Hand
+    # startet, weiß dagegen, was er tut.
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Archiv laden und Prüfsumme ermitteln
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          version="${TAG#v}"
+          archiv="kuvertdruck-${version}.zip"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${archiv}"
+
+          # Dieselbe URL, die die Formel lädt – die Prüfsumme wird an ihr
+          # genommen und nicht an einem frisch gebauten Archiv.
+          if ! curl -fsSL -o "$archiv" "$url"; then
+            echo "::error::${url} lädt nicht. Im Release ${TAG} stehen:"
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq '.assets[].name'
+            exit 1
+          fi
+          sha=$(sha256sum "$archiv" | cut -d' ' -f1)
+
+          {
+            echo "VERSION=${version}"
+            echo "URL=${url}"
+            echo "SHA=${sha}"
+          } >> "$GITHUB_ENV"
+
+      - name: Tap auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Fluch-IT-Consulting/homebrew-tap
+          ssh-key: ${{ secrets.TAP_DEPLOY_KEY }}
+          path: tap
+
+      - name: Formel anheben
+        run: |
+          f=tap/Formula/kuvertdruck.rb
+          sed -i -E \
+            -e "s|^(  url \")[^\"]*(\")|\1${URL}\2|" \
+            -e "s|^(  sha256 \")[^\"]*(\")|\1${SHA}\2|" \
+            "$f"
+
+          # Ein sed, das nichts trifft, ändert nichts und meldet trotzdem
+          # Erfolg. Dann stünde die Formel weiter auf der alten Fassung, und
+          # der Workflow wäre grün.
+          for wert in "$URL" "$SHA"; do
+            if ! grep -q -- "$wert" "$f"; then
+              echo "::error::'${wert}' steht nach dem Ersetzen nicht in der Formel."
+              exit 1
+            fi
+          done
+
+          # Und dass die Datei noch Ruby ist, statt nur die richtigen Zeichen
+          # zu enthalten.
+          ruby -c "$f"
+
+          grep -nE '^  (url|sha256) ' "$f"
+
+      - name: Committen und pushen
+        working-directory: tap
+        # Der Tag-Name kommt als Umgebungsvariable und nicht als eingesetzter
+        # Ausdruck: Was in den Skripttext interpoliert wird, kann ihn auch
+        # verlassen.
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          if git diff --quiet; then
+            echo "Die Formel steht schon auf ${VERSION} – nichts zu tun."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -a -F - <<EOF
+          kuvertdruck ${VERSION}
+
+          Angehoben vom Release-Workflow von kuvertdruck, ausgelöst vom
+          Veröffentlichen von ${TAG}.
+
+          sha256 ${SHA}.
+          EOF
+          git push
