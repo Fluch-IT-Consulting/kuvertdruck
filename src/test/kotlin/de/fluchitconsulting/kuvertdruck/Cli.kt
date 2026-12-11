@@ -7,15 +7,21 @@ import io.kotest.matchers.shouldBe
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Path
+import kotlin.io.path.readBytes
 
 data class CliResult(val exitCode: Int, val out: String, val err: String)
 
-/** Merkt sich jeden Aufruf, statt ihn auszuführen; [answer] sagt, was das Programm zurückgibt. */
+/**
+ * Merkt sich jeden Aufruf, statt ihn auszuführen; [answer] sagt, was das Programm zurückgibt. Bei `lp` hält er
+ * das übergebene PDF in [printed] fest, solange es die Datei noch gibt.
+ */
 class RecordingRunner(private val answer: (List<String>) -> ProcessResult = { ProcessResult(0, "") }) : CommandRunner {
     val commands = mutableListOf<List<String>>()
+    val printed = mutableListOf<ByteArray>()
 
     override fun run(command: List<String>): ProcessResult {
         commands += command
+        if (command.first() == "lp") printed += Path.of(command.last()).readBytes()
         return answer(command)
     }
 }

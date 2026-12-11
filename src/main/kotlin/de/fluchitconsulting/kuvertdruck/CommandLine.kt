@@ -6,11 +6,10 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import de.fluchitconsulting.kuvertdruck.druckseite.Druckseite
+import de.fluchitconsulting.kuvertdruck.printer.PrintJob
 import de.fluchitconsulting.kuvertdruck.settings.Selection
 import de.fluchitconsulting.kuvertdruck.settings.SettingsException
 import de.fluchitconsulting.kuvertdruck.settings.select
-import org.apache.pdfbox.pdmodel.PDDocument
-import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -53,5 +52,9 @@ internal fun saveReplacing(pdf: ByteArray, target: Path) {
     }
 }
 
-internal fun saveReplacing(document: PDDocument, target: Path) =
-    saveReplacing(ByteArrayOutputStream().also { document.save(it) }.toByteArray(), target)
+internal fun Selection.printJob() = PrintJob(profile.printer, profile.tray, profile.mediaType)
+
+/** Wie die Kuverts in den Drucker kommen; nur so trifft der eingemessene Versatz. */
+internal fun insertHint(selection: Selection): String =
+    "Kuverts ${selection.placement.format.name} mittig in Fach ${selection.profile.tray} einlegen, " +
+        "${selection.placement.einzug.description}."
