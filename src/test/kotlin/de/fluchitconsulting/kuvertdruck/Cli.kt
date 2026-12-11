@@ -1,5 +1,7 @@
 package de.fluchitconsulting.kuvertdruck
 
+import de.fluchitconsulting.kuvertdruck.printer.CommandRunner
+import de.fluchitconsulting.kuvertdruck.printer.ProcessResult
 import de.fluchitconsulting.kuvertdruck.settings.SettingsFile
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -7,8 +9,19 @@ import java.nio.file.Path
 
 data class CliResult(val exitCode: Int, val out: String, val err: String)
 
-/** Eine Umgebung, die nur [directory] berührt. */
-fun testEnvironment(directory: Path) = Environment(SettingsFile(directory.resolve("kuvertdruck.yaml")))
+/** Merkt sich jeden Aufruf, statt ihn auszuführen; [answer] sagt, was das Programm zurückgibt. */
+class RecordingRunner(private val answer: (List<String>) -> ProcessResult = { ProcessResult(0, "") }) : CommandRunner {
+    val commands = mutableListOf<List<String>>()
+
+    override fun run(command: List<String>): ProcessResult {
+        commands += command
+        return answer(command)
+    }
+}
+
+/** Eine Umgebung, die nur [directory] berührt und nichts startet. */
+fun testEnvironment(directory: Path, runner: CommandRunner = RecordingRunner()) =
+    Environment(SettingsFile(directory.resolve("kuvertdruck.yaml")), runner)
 
 fun runCli(environment: Environment, vararg args: String): CliResult {
     val out = ByteArrayOutputStream()

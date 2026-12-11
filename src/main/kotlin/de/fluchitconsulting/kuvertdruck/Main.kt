@@ -8,6 +8,7 @@ import com.github.ajalt.clikt.core.context
 import com.github.ajalt.clikt.core.parse
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.options.versionOption
+import de.fluchitconsulting.kuvertdruck.printer.PrinterException
 import de.fluchitconsulting.kuvertdruck.settings.SettingsException
 import java.io.IOException
 import java.io.PrintStream
@@ -40,6 +41,9 @@ fun execute(args: Array<String>, out: PrintStream, err: PrintStream, environment
     } catch (e: SettingsException) {
         err.println(e.message)
         1
+    } catch (e: PrinterException) {
+        err.println(e.message)
+        1
     } catch (e: IOException) {
         err.println("Lesen oder Schreiben ist gescheitert: ${e.message}")
         1
@@ -67,7 +71,7 @@ class KuvertdruckCommand(environment: Environment) : CoreCliktCommand(name = "ku
             help = "Die Fassung des Programms ausgeben und beenden",
             message = { "kuvertdruck $it" },
         )
-        subcommands(GenerateCommand(environment))
+        subcommands(GenerateCommand(environment), PrintCommand(environment))
     }
 
     override fun help(context: Context) = "Druckt Internetmarken der Deutschen Post direkt auf Kuverts."
