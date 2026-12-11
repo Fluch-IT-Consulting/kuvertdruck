@@ -7,6 +7,32 @@ schneidet jede Marke aus und setzt sie auf eine A4-Seite genau dorthin, wo ein
 mittig eingezogenes Kuvert im Drucker liegt – so lässt sich das Kuvert direkt
 bedrucken, ohne Etikett und ohne Schere.
 
+## Installation
+
+Über Homebrew, aus dem Tap
+[Fluch-IT-Consulting/homebrew-tap](https://github.com/Fluch-IT-Consulting/homebrew-tap):
+
+```bash
+brew install fluch-it-consulting/tap/kuvertdruck
+```
+
+Eine neue Fassung kommt mit `brew upgrade`.
+
+Zum Laufen braucht es ein JDK 21 oder neuer, über `JAVA_HOME` oder, ohne sie,
+im PATH; die Formel bringt keins mit. Das `openjdk` von Homebrew ist nicht
+verlinkt, nach `brew install openjdk` macht es erst dieser Schritt aus seinen
+Hinweisen für macOS sichtbar:
+
+```bash
+sudo ln -sfn "$(brew --prefix)/opt/openjdk/libexec/openjdk.jdk" /Library/Java/JavaVirtualMachines/openjdk.jdk
+```
+
+Auf Intel-Macs und auf macOS 14 baut Homebrew `openjdk` aus dem Quelltext;
+dort ist ein fertiges JDK, etwa von [Temurin](https://adoptium.net/), der
+schnellere Weg.
+
+Gedruckt wird über CUPS: unter macOS vorhanden, unter Linux das Paket `cups`.
+
 ## Einrichten
 
 Einmal je Drucker ein Druckerprofil anlegen und je Kuvertformat einmessen. Den

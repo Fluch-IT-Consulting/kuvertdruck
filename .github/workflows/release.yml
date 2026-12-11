@@ -1,0 +1,77 @@
+# Ein Tag v* baut das Release-Archiv und hängt es an einen Release-Entwurf (#2).
+#
+# Entwurf und nicht veröffentlicht: Der Tag löst den Bau aus, das Release
+# bleibt ein Draft, bis jemand auf "Publish" drückt. Ein misslungener Lauf
+# steht damit nicht sofort draußen, und die Notizen werden vorher gelesen. Ein
+# veröffentlichtes Release lässt sich nur noch löschen – und die
+# Homebrew-Formel könnte die URL schon gezogen haben (siehe tap-bump.yml).
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+
+# Das Anlegen des Releases schreibt in contents.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      - name: Bauen und testen
+        run: ./gradlew build
+
+      # Geprüft wird am gebauten Archiv und nicht an der Zeile im Build: Der
+      # Dateiname ist das, worauf die Homebrew-Formel zeigt. Passt er nicht zum
+      # Tag, zeigt die Formel ins Leere – und zwar erst beim Benutzer.
+      - name: Archiv bauen und gegen den Tag halten
+        run: |
+          ./gradlew distZip
+          fassung="${GITHUB_REF_NAME#v}"
+          archiv="build/distributions/kuvertdruck-${fassung}.zip"
+          if [ ! -f "$archiv" ]; then
+            echo "::error::Der Tag $GITHUB_REF_NAME passt nicht zu version in build.gradle.kts."
+            echo "Erwartet wurde $archiv. Gebaut wurde:"
+            ls -1 build/distributions/
+            exit 1
+          fi
+          echo "ARCHIV=$archiv" >> "$GITHUB_ENV"
+
+      # Die Formel startet bin/kuvertdruck; fehlt es oder ist es nicht
+      # ausführbar, scheitert erst `brew install` beim Benutzer. LICENSE und
+      # NOTICE gehören nach Apache-2.0 §4 ins Archiv.
+      - name: Archiv prüfen
+        run: |
+          wurzel="kuvertdruck-${GITHUB_REF_NAME#v}"
+          inhalt="$(unzip -Z "$ARCHIV")"
+          if ! grep -qE "^-rwxr-xr-x .* $wurzel/bin/kuvertdruck\$" <<< "$inhalt"; then
+            echo "::error::$wurzel/bin/kuvertdruck fehlt im Archiv oder ist nicht ausführbar."
+            exit 1
+          fi
+          for datei in LICENSE NOTICE; do
+            if ! grep -qE " $wurzel/$datei\$" <<< "$inhalt"; then
+              echo "::error::Im Archiv fehlt $wurzel/$datei."
+              exit 1
+            fi
+          done
+
+      - name: Release-Entwurf anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ARCHIV" \
+            --draft \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
