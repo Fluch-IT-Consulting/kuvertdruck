@@ -12,6 +12,11 @@ Testcode eingeschlossen.
   Frage und keine Aufgabe, wie ein gesunkener Wert beim CodeHealth-MCP:
   Verlangt ein ADR die Form, bleibt sie, und der Pull Request nennt den Befund
   und das ADR; sonst behebt ihn die Änderung.
+- **Erst das Review, dann das Unterdrücken.** Ist ein Befund im Review als
+  bleibend angenommen, wird er in CodeScene unterdrückt. Die Begründung nennt
+  den Pull Request, in dem er angenommen wurde, und den Eintrag unter
+  „Bleibende Befunde“ in `.claude/skills/code-health/rezepte.md`. Vor dem
+  Review unterdrückt niemand etwas, auch nicht, um den Check grün zu machen.
 - **Der Check ersetzt den MCP nicht.** Der MCP meldet sich beim Agenten,
   solange er ändert. Der Check meldet sich im Review, ganz gleich, wer
   geändert hat, auch in einer Cloud-Sitzung ohne MCP oder bei einem Commit
