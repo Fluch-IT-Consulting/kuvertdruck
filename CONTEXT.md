@@ -1,0 +1,84 @@
+# Kuvertdruck
+
+Aus dem Bogen einer gekauften Internetmarke entstehen Druckseiten, mit denen
+ein Drucker die Marke direkt auf ein Kuvert druckt.
+
+## Sprache
+
+### Vom Bogen zur Marke
+
+**Bogen**:
+Das PDF, das die Post für eine gekaufte Internetmarke liefert, oder eine Seite
+davon; er trägt eine oder mehrere Marken.
+
+**Marke**:
+Eine einzelne Internetmarke auf dem Bogen, begrenzt durch ihre vier
+Schnittmarken; sie umfasst Absender, Frankierung und Empfänger.
+_Zu meiden_: Internetmarke (der Produktname der Post), Etikett, Briefmarke
+
+**Schnittmarke**:
+Das kleine Kreuz in jeder der vier Ecken einer Marke.
+_Zu meiden_: Passermarke, Eckmarke
+
+**Empfänger**:
+Die Anschrift, an die die Sendung geht, wie sie auf der Marke steht.
+_Zu meiden_: Adressat, Empfängeradresse
+
+**Absender**:
+Die Anschrift dessen, der die Sendung verschickt, wie sie auf der Marke steht.
+_Zu meiden_: Versender, Rücksendeadresse
+
+### Kuvert
+
+**Kuvert**:
+Die Hülle, die bedruckt und verschickt wird.
+_Zu meiden_: Umschlag, Briefumschlag
+
+**Kuvertformat**:
+Die Maße eines Kuverts unter einem Namen; eingebaut sind DL, C6, C6/5, C5 und
+B6, eigene gibt es nur mit Namen in den Einstellungen.
+_Zu meiden_: Umschlaggröße, Papierformat
+
+**Markenlage**:
+Wo die Marke auf dem Kuvert sitzt, als Abstand vom rechten und vom oberen
+Rand; sie gilt je Kuvertformat.
+_Zu meiden_: Frankierzone, Markenposition
+
+**Leserichtung**:
+Das Kuvert so betrachtet, wie man seine Vorderseite liest; rechts und oben
+meinen dann rechts und oben auf der Vorderseite, gleich wie das Kuvert im
+Drucker liegt.
+
+### Drucken
+
+**Druckseite**:
+Eine erzeugte A4-Seite mit einer Marke an der Stelle, an der das Kuvert im
+Drucker liegt; eine Druckseite ist ein Kuvert.
+_Zu meiden_: Ausgabeseite, Druckbild
+
+**Druckerprofil**:
+Was ein Drucker über Kuverts wissen muss: welcher Drucker, Fach, Papiersorte,
+Ausrichtung und je eingemessenem Kuvertformat Einzug und Versatz.
+_Zu meiden_: Druckereinstellung
+
+**Ausrichtung**:
+Wie ein Kuvert auf der Druckseite liegt; bisher gibt es nur „mittig“.
+
+**Einzug**:
+Welche Kante des Kuverts, in Leserichtung der Vorderseite, zuerst in den
+Drucker geht: links, rechts, oben oder unten.
+_Zu meiden_: Orientierung, Drehung
+
+**Versatz**:
+Die Korrektur, um die die Marke auf der Druckseite verschoben wird, damit sie
+auf diesem Drucker an der Markenlage landet; angegeben in Leserichtung des
+Kuverts.
+_Zu meiden_: Offset, Rand
+
+**Testseite**:
+Eine Druckseite ohne Marke, die auf ein Kuvert gedruckt wird, um daran den
+Versatz zu messen.
+
+**Einmessen**:
+Den Versatz eines Kuvertformats aus einer gedruckten Testseite bestimmen.
+_Zu meiden_: Kalibrieren, Justieren

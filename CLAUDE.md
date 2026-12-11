@@ -15,8 +15,11 @@ im Issue oder am Code – nicht hier.
 
 ## Wo was steht
 
-- `CONTEXT.md` – das Glossar, sobald es Begriffe gibt (`/domain-modeling`).
-- `docs/adr/` – die Entscheidungen, der Dateiname sagt welche.
+- `CONTEXT.md` – das Glossar. Code, Issues und Commits benutzen seine
+  Begriffe; ein neuer oder geänderter Begriff kommt über `/domain-modeling`.
+- `docs/adr/` – die Entscheidungen, der Dateiname sagt welche. Wer an der
+  Druckseite, am Druck oder an der Erkennung von Marke und Empfänger etwas
+  ändert, liest vorher das ADR dazu.
 - `.claude/skills/code-health/` – der Ablauf eines Umbaus nach Code Health
   und `rezepte.md`, das Rezeptbuch dieser Codebasis.
 
