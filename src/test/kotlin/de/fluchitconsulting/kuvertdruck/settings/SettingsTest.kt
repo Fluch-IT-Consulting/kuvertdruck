@@ -119,6 +119,22 @@ class SettingsTest : FunSpec({
             shouldThrow<SettingsException> { SettingsFile(file).load() }.message shouldContain "Versatz"
         }
 
+        test("ein Druckerprofil, dessen Name nicht als ein Argument ankommt, ist ein Fehler") {
+            val file = tempdir().toPath().resolve("kuvertdruck.yaml")
+            file.writeText("profile:\n  mein drucker:\n    drucker: x\n")
+
+            shouldThrow<SettingsException> { SettingsFile(file).load() }.message shouldContain
+                "profile: „mein drucker“ taugt nicht als Name eines Druckerprofils"
+        }
+
+        test("zwei Druckerprofile, die sich nur in Groß- und Kleinschreibung unterscheiden, sind ein Fehler") {
+            val file = tempdir().toPath().resolve("kuvertdruck.yaml")
+            file.writeText("profile:\n  buero:\n    drucker: x\n  Buero:\n    drucker: y\n")
+
+            shouldThrow<SettingsException> { SettingsFile(file).load() }.message shouldContain
+                "profile: „buero“ und „Buero“ sind dasselbe Druckerprofil."
+        }
+
         test("ein Fach mit Leerzeichen ist ein Fehler, denn lp zerlegte es") {
             val file = tempdir().toPath().resolve("kuvertdruck.yaml")
             file.writeText("profile:\n  a:\n    drucker: x\n    fach: Manual Feed\n")

@@ -13,7 +13,6 @@ fun Settings.effectiveDefaultProfile(): String? =
  * es nur gilt, weil es das einzige ist. Was die Datei beim Lesen ablehnt, lehnt es mit derselben Meldung ab.
  */
 fun Settings.withNewProfile(name: String, printer: String, tray: String, mediaType: String): Settings {
-    if (name.isBlank() || name.startsWith("-")) throw SettingsException("„$name“ taugt nicht als Name eines Druckerprofils.")
     profiles.entryNamed(name)?.let { throw SettingsException("Druckerprofil „${it.key}“ gibt es schon.") }
     val profile =
         try {
