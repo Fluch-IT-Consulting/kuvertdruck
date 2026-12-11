@@ -56,11 +56,13 @@ ktlint {
 
 dependencies {
     implementation(libs.clikt)
+    implementation(libs.pdfbox)
+    implementation(libs.kaml)
 
-    testImplementation(libs.pdfbox)
-    testImplementation(libs.kaml)
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotest.assertions)
+    testImplementation(libs.kotest.property)
+    testImplementation(libs.konsist)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

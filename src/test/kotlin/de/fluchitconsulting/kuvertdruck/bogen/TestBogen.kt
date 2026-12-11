@@ -1,5 +1,6 @@
 package de.fluchitconsulting.kuvertdruck.bogen
 
+import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
@@ -9,8 +10,6 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
 import java.awt.image.BufferedImage
-
-const val PT_PER_MM = 72.0 / 25.4
 
 /**
  * Wie die Post einen Bogen aufbaut, in PDF-Punkten (Ursprung unten links). Vermessen am 11.12.2026 an drei
@@ -110,14 +109,14 @@ data class GridSlot(val row: Int, val column: Int) {
  *
  * Die Reihenfolge von [marken] ist die Druckreihenfolge.
  */
-class TestBogen(val marken: List<TestMarke>) {
+class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
     /** Die Lagen der Schnittmarken, jede einmal. */
     val schnittmarken: Set<Pair<Double, Double>> get() = marken.flatMap { it.corners }.toSet()
 
     /** Eine A4-Seite; der Aufrufer schließt das Dokument. */
     fun toPdf(): PDDocument {
         val document = PDDocument()
-        val page = PDPage(PDRectangle.A4)
+        val page = PDPage(PDRectangle(origin.toFloat(), origin.toFloat(), PDRectangle.A4.width, PDRectangle.A4.height))
         document.addPage(page)
         val matrixCode = matrixCode(document)
         PDPageContentStream(document, page).use { stream ->
@@ -125,7 +124,7 @@ class TestBogen(val marken: List<TestMarke>) {
                 marke.corners.forEach { (x, y) -> stream.schnittmarke(x.toFloat(), y.toFloat()) }
                 stream.content(marke, matrixCode)
             }
-            stream.text(40.0, 40.0, TextLine(0.0, 0.0, 10f), "Seitenfuß außerhalb jeder Marke")
+            stream.text(origin + 40.0, origin + 40.0, TextLine(0.0, 0.0, 10f), "Seitenfuß außerhalb jeder Marke")
         }
         return document
     }
@@ -133,6 +132,23 @@ class TestBogen(val marken: List<TestMarke>) {
     companion object {
         /** Marken an den [slots] mit [testEmpfaenger], nummeriert in deren Reihenfolge. */
         fun inGrid(vararg slots: GridSlot) = TestBogen(slots.mapIndexed { i, slot -> slot.marke(testEmpfaenger(i + 1)) })
+
+        /**
+         * Eine Marke auf einer Seite, deren Seitenbox bei [origin] statt bei 0,0 beginnt; der Inhalt ist mitverschoben.
+         * Die Post liefert das nicht, andere Programme schon.
+         */
+        fun onShiftedPage(origin: Double = 100.0): TestBogen {
+            val marke = GridSlot(0, 0).marke(testEmpfaenger(1))
+            val shifted =
+                marke.copy(
+                    left = marke.left + origin,
+                    top = marke.top + origin,
+                    right = marke.right + origin,
+                    bottom =
+                        marke.bottom + origin,
+                )
+            return TestBogen(listOf(shifted), origin)
+        }
 
         fun registered() = TestBogen(listOf(GridSlot(0, 0).marke(testEmpfaenger(1), registered = true)))
 

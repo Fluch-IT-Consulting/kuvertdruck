@@ -1,0 +1,11 @@
+package de.fluchitconsulting.kuvertdruck
+
+import de.fluchitconsulting.kuvertdruck.settings.SettingsFile
+import java.nio.file.Path
+
+/** Was das Programm von außen braucht; Tests reichen eine eigene Umgebung herein. */
+class Environment(val settingsFile: SettingsFile) {
+    companion object {
+        fun system() = Environment(SettingsFile.locate(System.getenv(), Path.of(System.getProperty("user.home"))))
+    }
+}

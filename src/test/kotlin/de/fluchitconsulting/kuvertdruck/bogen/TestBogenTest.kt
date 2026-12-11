@@ -1,5 +1,6 @@
 package de.fluchitconsulting.kuvertdruck.bogen
 
+import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
 import io.kotest.matchers.doubles.plusOrMinus
