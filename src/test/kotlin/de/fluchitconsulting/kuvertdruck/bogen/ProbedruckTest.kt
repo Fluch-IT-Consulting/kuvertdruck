@@ -39,14 +39,16 @@ class ProbedruckTest : FunSpec({
                         pdf.numberOfPages shouldBe expected.pages
                         val marken = findMarken(pdf)
                         marken.map { it.pageIndex + 1 } shouldBe expected.marken.map { it.page }
-                        marken.zip(expected.marken).forEach { (found, wanted) ->
+                        marken.map { empfaenger(pdf, it) } shouldBe expected.marken.map { it.empfaenger }
+                        marken.zip(expected.marken).forEach { pair ->
+                            val found = pair.first
+                            val wanted = pair.second
                             found.widthMm shouldBe (wanted.widthMm plusOrMinus 0.5)
                             found.heightMm shouldBe (wanted.heightMm plusOrMinus 0.5)
                         }
                         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
                         druckseiten(pdf, marken, KuvertPlacement(dl, Einzug.RIGHT)).use { it.numberOfPages shouldBe marken.size }
                     }
-                    // Reihenfolge und Empfänger prüft erst #6: Unterscheiden lassen sich die Marken nur am Empfänger.
                 }
             }
         }
