@@ -6,7 +6,9 @@ import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.groups.OptionGroup
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
+import com.github.ajalt.clikt.parameters.types.restrictTo
 import de.fluchitconsulting.kuvertdruck.bogen.Marke
 import de.fluchitconsulting.kuvertdruck.bogen.findMarken
 import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
@@ -46,6 +48,7 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
     private val bogen by argument("bogen", help = "Das PDF der Post mit den Marken")
         .path(mustExist = true, canBeDir = false, mustBeReadable = true)
     private val selection by SelectionOptions()
+    private val number by markeNumberOption()
     private val output by option("-o", "--ausgabe", help = "Die Datei mit den Druckseiten; ohne die Angabe <bogen>.kuvert.pdf")
         .path(canBeDir = false)
 
@@ -56,14 +59,25 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
         val target = output ?: bogen.resolveSibling("${bogen.nameWithoutExtension}.kuvert.pdf")
         if (target.exists() && Files.isSameFile(target, bogen)) fail("Die Druckseiten würden den Bogen $bogen überschreiben.")
         loadBogen(bogen).use { document ->
-            val marken = findMarken(document)
-            if (marken.isEmpty()) fail("$bogen trägt keine Schnittmarken und damit keine Marke.")
+            val marken = chooseMarken(findMarken(document), number, bogen)
             checkUpright(document, marken)
             checkFits(marken) { width, height -> placement.problems(width, height) }
             druckseiten(document, marken, placement).use { pages -> saveReplacing(pages, target) }
         }
         echo(target.toString())
     }
+}
+
+/** `--nr N` wählt eine einzelne Marke, 1 ist die erste in der Druckreihenfolge der Post. */
+internal fun CoreCliktCommand.markeNumberOption() =
+    option("--nr", metavar = "N", help = "Nur die N-te Marke, gezählt in der Druckreihenfolge der Post ab 1").int().restrictTo(min = 1)
+
+/** Alle Marken des Bogens oder nur die mit `--nr` gewählte; ohne Marke bricht der Aufruf ab. */
+internal fun chooseMarken(marken: List<Marke>, number: Int?, bogen: Path): List<Marke> {
+    if (marken.isEmpty()) fail("$bogen trägt keine Schnittmarken und damit keine Marke.")
+    if (number == null) return marken
+    val chosen = marken.getOrNull(number - 1) ?: fail("Marke $number gibt es nicht; $bogen trägt ${marken.size}.")
+    return listOf(chosen)
 }
 
 internal fun loadBogen(path: Path): PDDocument =

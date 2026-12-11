@@ -182,6 +182,12 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0) {
             return TestBogen(listOf(marke(PostGeometry.GRID_LEFT, 403.4999, 1), marke(right, 403.5001, 2)))
         }
 
+        /**
+         * Zwei Marken mit einer Lücke von 12 mm: breiter als zwei Arme, aber schmaler als jede Marke. Die Kreuze an der
+         * Lücke sind unmittelbare Nachbarn; nur die Mindestbreite einer Marke hält die Lücke davon ab, eine zu werden.
+         */
+        fun wideGap() = narrowGap(gapMm = 12.0)
+
         /** Zwei Marken mit einer Lücke von [gapMm], schmaler als zwei Arme einer Schnittmarke; die Post liefert das nie. */
         fun narrowGap(gapMm: Double = 2.0): TestBogen {
             val first = GridSlot(0, 0).marke(testEmpfaenger(1))

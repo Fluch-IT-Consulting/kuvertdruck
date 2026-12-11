@@ -3,8 +3,13 @@ package de.fluchitconsulting.kuvertdruck.bogen
 import de.fluchitconsulting.kuvertdruck.units.mmToPt
 import org.apache.pdfbox.pdmodel.PDDocument
 
-/** Keine Marke ist so schmal; zwei Kreuze, die näher beieinander liegen, gehören zu verschiedenen Marken. */
-private val MIN_EDGE = 10.0.mmToPt()
+/**
+ * Keine Marke der Post ist so schmal. Zwei Kreuze, die näher beieinander liegen, säumen eine Lücke zwischen zwei
+ * Marken: Sie sind unmittelbare Nachbarn, die Regel aus ADR-0003 hält sie also nicht ab, und als Kante genommen
+ * entstünde eine erfundene Marke in der Lücke. Größer als die kürzeste Kante einer Marke (47 mm) darf der Wert nicht
+ * werden.
+ */
+private val MIN_EDGE = 20.0.mmToPt()
 
 /** Abstand des Beschnitts zu den Armen der Schnittmarken, damit von ihren Strichen nichts mitkommt. */
 private const val CLEARANCE = 0.5
