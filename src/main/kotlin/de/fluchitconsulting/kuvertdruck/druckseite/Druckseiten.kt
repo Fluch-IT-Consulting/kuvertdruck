@@ -16,7 +16,6 @@ import org.apache.pdfbox.util.Matrix
 import java.awt.geom.AffineTransform
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.nio.file.Path
 
 /** Ein Bogen, aus dem keine Druckseiten werden; die Meldung ist für den Benutzer. */
 class DruckseitenException(message: String) : RuntimeException(message)
@@ -28,30 +27,31 @@ data class Druckseite(val number: Int, val empfaenger: List<String>)
 class Druckseiten(val pdf: ByteArray, val pages: List<Druckseite>)
 
 /**
- * Je Marke des [bogen] eine Druckseite, alle oder nur die [number]-te in der Druckreihenfolge der Post. Scheitert
- * mit [DruckseitenException], bevor etwas entsteht, wenn der Bogen nicht taugt oder eine Marke nicht passt.
+ * Je Marke des [bogen], dem PDF der Post, eine Druckseite, alle oder nur die [number]-te in der Druckreihenfolge der
+ * Post. Scheitert mit [DruckseitenException], bevor etwas entsteht, wenn der Bogen nicht taugt oder eine Marke nicht
+ * passt.
  */
-fun druckseiten(bogen: Path, placement: KuvertPlacement, number: Int? = null): Druckseiten =
+fun druckseiten(bogen: ByteArray, placement: KuvertPlacement, number: Int? = null): Druckseiten =
     loadBogen(bogen).use { document ->
-        val marken = chooseMarken(findMarken(document), number, bogen)
+        val marken = chooseMarken(findMarken(document), number)
         checkUpright(document, marken)
         checkFits(marken, placement)
         val pages = marken.mapIndexed { index, marke -> Druckseite(index + 1, empfaenger(document, marke)) }
         Druckseiten(render(document, marken, placement), pages)
     }
 
-private fun loadBogen(path: Path): PDDocument =
+private fun loadBogen(pdf: ByteArray): PDDocument =
     try {
-        Loader.loadPDF(path.toFile())
+        Loader.loadPDF(pdf)
     } catch (e: IOException) {
-        fail("$path ist kein lesbares PDF: ${e.message}")
+        fail("Der Bogen ist kein lesbares PDF: ${e.message}")
     }
 
 /** Alle Marken des Bogens oder nur die [number]-te; ohne Marke gibt es keine Druckseite. */
-private fun chooseMarken(marken: List<Marke>, number: Int?, bogen: Path): List<Marke> {
-    if (marken.isEmpty()) fail("$bogen trägt keine Schnittmarken und damit keine Marke.")
+private fun chooseMarken(marken: List<Marke>, number: Int?): List<Marke> {
+    if (marken.isEmpty()) fail("Der Bogen trägt keine Schnittmarken und damit keine Marke.")
     if (number == null) return marken
-    val chosen = marken.getOrNull(number - 1) ?: fail("Marke $number gibt es nicht; $bogen trägt ${marken.size}.")
+    val chosen = marken.getOrNull(number - 1) ?: fail("Marke $number gibt es nicht; der Bogen trägt ${marken.size}.")
     return listOf(chosen)
 }
 

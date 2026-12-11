@@ -23,7 +23,7 @@ class PackageStructureTest : FunSpec({
         mapOf(
             root to setOf(units, bogen, kuvert, druckseite, settings, printer),
             printer to emptySet(),
-            settings to setOf(kuvert),
+            settings to setOf(kuvert, printer),
             druckseite to setOf(units, bogen, kuvert),
             kuvert to setOf(units),
             bogen to setOf(units),

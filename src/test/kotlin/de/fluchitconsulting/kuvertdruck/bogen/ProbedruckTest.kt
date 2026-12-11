@@ -12,6 +12,7 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import org.apache.pdfbox.Loader
+import kotlin.io.path.readBytes
 
 /** Läuft alle Probedrucke unter privat/musterboegen/ durch; ohne den Ordner übersprungen, nicht bestanden. */
 class ProbedruckTest : FunSpec({
@@ -47,7 +48,7 @@ class ProbedruckTest : FunSpec({
                             found.heightMm shouldBe (wanted.heightMm plusOrMinus 0.5)
                         }
                         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
-                        druckseiten(probedruck.pdf, KuvertPlacement(dl, Einzug.RIGHT)).pages.map { it.empfaenger } shouldBe
+                        druckseiten(probedruck.pdf.readBytes(), KuvertPlacement(dl, Einzug.RIGHT)).pages.map { it.empfaenger } shouldBe
                             expected.marken.map { it.empfaenger }
                     }
                 }

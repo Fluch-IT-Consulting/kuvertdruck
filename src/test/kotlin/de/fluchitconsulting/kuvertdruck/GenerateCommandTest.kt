@@ -85,6 +85,7 @@ class GenerateCommandTest : FunSpec({
         result.exitCode shouldBe 1
         result.out shouldBe ""
         result.err shouldContain "keine Schnittmarken"
+        result.err shouldContain "Bogen: $leer"
         directory.resolve("leer.kuvert.pdf").exists() shouldBe false
     }
 
