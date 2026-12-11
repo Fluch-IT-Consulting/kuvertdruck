@@ -16,6 +16,13 @@ Eine einzelne Internetmarke auf dem Bogen, begrenzt durch ihre vier
 Schnittmarken; sie umfasst Absender, Frankierung und Empfänger.
 _Zu meiden_: Internetmarke (der Produktname der Post), Etikett, Briefmarke
 
+**Druckreihenfolge**:
+Die Reihenfolge, in der die Post die Marken auf den Bogen setzt: Seite für
+Seite, auf jeder Zeile für Zeile von oben nach unten, in der Zeile von links
+nach rechts – auch wenn sie mitten im Bogen beginnt. In ihr werden die Marken
+eines Bogens gezählt.
+_Zu meiden_: Lesereihenfolge
+
 **Schnittmarke**:
 Das kleine Kreuz in jeder der vier Ecken einer Marke.
 _Zu meiden_: Passermarke, Eckmarke
