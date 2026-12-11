@@ -23,6 +23,19 @@ im Issue oder am Code – nicht hier.
 - `.claude/skills/code-health/` – der Ablauf eines Umbaus nach Code Health
   und `rezepte.md`, das Rezeptbuch dieser Codebasis.
 
+## Bögen zum Testen
+
+- **Test-Bögen** baut `TestBogen` in `src/test/.../bogen/` mit erfundenen
+  Anschriften; seine Maße in `PostGeometry` sind an Probedrucken vermessen.
+  Ein neuer Randfall kommt als Fabrikfunktion dorthin.
+- **Probedrucke** sind echte Bögen der Post und liegen nur lokal unter
+  `privat/musterboegen/`: je ein PDF und daneben eine YAML-Datei gleichen
+  Namens mit den erwarteten Werten, Format wie
+  `src/test/resources/probedruck-beispiel.yaml`. Einen neuen Probedruck mit
+  erfundenen Anschriften erstellen, beide Dateien ablegen, dann
+  `./gradlew test -Pkotest.tags=Probedrucke`. Ohne den Ordner meldet sich der
+  Test als übersprungen, auch in der CI.
+
 ## Konventionen
 
 - Bezeichner Englisch, Kommentare Deutsch. Ein Kommentar **warnt**: Er steht

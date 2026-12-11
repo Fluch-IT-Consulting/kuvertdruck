@@ -1,0 +1,11 @@
+# Erwartete Werte zu einem Probedruck: gleicher Name wie das PDF, Endung .yaml.
+# Marken in Druckreihenfolge; Maße in mm, Seiten ab 1. Anschriften erfunden.
+seiten: 1
+marken:
+  - seite: 1
+    breite: 90.0
+    hoehe: 47.0
+    empfaenger:
+      - Erika Mustermann
+      - Musterstraße 1
+      - 12345 Musterstadt
