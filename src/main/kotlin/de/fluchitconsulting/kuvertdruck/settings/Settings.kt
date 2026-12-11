@@ -60,17 +60,34 @@ enum class Ausrichtung(val label: String) {
 }
 
 /** Ein im Druckerprofil eingemessenes Kuvertformat. */
+@Serializable(with = EingemessenesFormatSerializer::class)
+data class EingemessenesFormat(val einzug: Einzug, val versatz: Versatz = Versatz()) {
+    init {
+        require(versatz.xMm.isFinite() && versatz.yMm.isFinite()) { "Der Versatz muss eine Zahl sein." }
+    }
+}
+
+/** So steht ein [EingemessenesFormat] in der Datei: der Versatz als zwei Schlüssel, ohne eigene Ebene. */
 @Serializable
-data class EingemessenesFormat(
+private data class EingemessenesFormatEntry(
     @Serializable(with = EinzugSerializer::class) val einzug: Einzug,
     @SerialName("versatz-x") val versatzX: Double = 0.0,
     @SerialName("versatz-y") val versatzY: Double = 0.0,
-) {
-    init {
-        require(versatzX.isFinite() && versatzY.isFinite()) { "Der Versatz muss eine Zahl sein." }
-    }
+)
 
-    val versatz: Versatz get() = Versatz(versatzX, versatzY)
+private object EingemessenesFormatSerializer : KSerializer<EingemessenesFormat> {
+    override val descriptor = EingemessenesFormatEntry.serializer().descriptor
+
+    override fun serialize(encoder: Encoder, value: EingemessenesFormat) =
+        encoder.encodeSerializableValue(
+            EingemessenesFormatEntry.serializer(),
+            EingemessenesFormatEntry(value.einzug, value.versatz.xMm, value.versatz.yMm),
+        )
+
+    override fun deserialize(decoder: Decoder): EingemessenesFormat {
+        val entry = decoder.decodeSerializableValue(EingemessenesFormatEntry.serializer())
+        return EingemessenesFormat(entry.einzug, Versatz(entry.versatzX, entry.versatzY))
+    }
 }
 
 /** Der Einzug steht in der Datei so, wie er auf der Kommandozeile heißt. */

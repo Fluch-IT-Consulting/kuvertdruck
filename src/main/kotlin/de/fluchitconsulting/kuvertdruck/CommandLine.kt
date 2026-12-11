@@ -8,8 +8,6 @@ import com.github.ajalt.clikt.parameters.types.restrictTo
 import de.fluchitconsulting.kuvertdruck.druckseite.Druckseite
 import de.fluchitconsulting.kuvertdruck.printer.PrintJob
 import de.fluchitconsulting.kuvertdruck.settings.Selection
-import de.fluchitconsulting.kuvertdruck.settings.SettingsException
-import de.fluchitconsulting.kuvertdruck.settings.select
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -23,15 +21,7 @@ class SelectionOptions : OptionGroup("Profil und Kuvert") {
         help = "Das Kuvertformat; ohne die Angabe das Standardformat, sonst das einzige eingemessene des Profils",
     )
 
-    fun select(environment: Environment): Selection {
-        val file = environment.settingsFile
-        val settings = file.load()
-        return try {
-            settings.select(profile, format)
-        } catch (e: SettingsException) {
-            throw SettingsException("${e.message} Einstellungen: ${file.path}")
-        }
-    }
+    fun select(environment: Environment): Selection = environment.settingsFile.select(profile, format)
 }
 
 internal fun druckseiteLine(page: Druckseite): String =

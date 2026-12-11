@@ -4,7 +4,6 @@ import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
 import de.fluchitconsulting.kuvertdruck.printer.ProcessResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -89,19 +88,6 @@ class PrintCommandTest : FunSpec({
         result.exitCode shouldBe 1
         result.out shouldBe ""
         result.err shouldContain "The printer or class does not exist."
-    }
-
-    test("passt eine Marke nicht, wird nichts gedruckt") {
-        val directory = tempdir().toPath()
-        directory.resolve("kuvertdruck.yaml").writeText("profile:\n  p:\n    drucker: x\n    formate:\n      DL:\n        einzug: oben\n")
-        val bogen = TestBogen.registered().saveTo(directory.resolve("marke.pdf"))
-        val runner = RecordingRunner()
-
-        val result = runCli(testEnvironment(directory, runner), "drucke", bogen.toString())
-
-        result.exitCode shouldBe 1
-        result.err shouldContain "ins Fach passen höchstens"
-        runner.commands.shouldBeEmpty()
     }
 
     test("ohne Druckerprofil wird nichts gedruckt") {

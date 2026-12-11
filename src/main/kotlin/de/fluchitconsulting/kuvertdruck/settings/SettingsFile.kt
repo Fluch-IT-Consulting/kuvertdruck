@@ -18,9 +18,25 @@ private val yaml = Yaml(configuration = YamlConfiguration(encodeDefaults = false
 
 /**
  * Die Einstellungsdatei; fehlt sie, gelten leere Einstellungen. Wer sie schreibt, schreibt sie neu: Werte bleiben,
- * Kommentare und Formatierung nicht.
+ * Kommentare und Formatierung nicht. Jeder Fehler beim Lesen, Wählen und Ändern nennt die Datei.
  */
 class SettingsFile(val path: Path) {
+    /** Was [query] aus den Einstellungen liest. */
+    fun <T> read(query: (Settings) -> T): T {
+        val settings = load()
+        return try {
+            query(settings)
+        } catch (e: SettingsException) {
+            throw SettingsException("${e.message} Einstellungen: $path")
+        }
+    }
+
+    /** Profil und Kuvertformat für einen Aufruf, wie [Settings.select] sie wählt. */
+    fun select(profileName: String?, formatName: String?): Selection = read { it.select(profileName, formatName) }
+
+    /** Ändert die Einstellungen und schreibt sie zurück. Wirft [change], wird nichts geschrieben. */
+    fun update(change: (Settings) -> Settings): Settings = read(change).also { save(it) }
+
     fun load(): Settings {
         val text = if (path.exists()) path.readText() else ""
         if (text.isBlank()) return Settings()
@@ -37,7 +53,7 @@ class SettingsFile(val path: Path) {
     /** Prüft den Katalog gleich mit; sonst schriebe ein Kommando, das keins der Formate braucht, den Fehler zurück. */
     private fun decode(text: String): Settings = yaml.decodeFromString(Settings.serializer(), text).also { it.catalog() }
 
-    fun save(settings: Settings) {
+    private fun save(settings: Settings) {
         path.parent?.createDirectories()
         // Erst ganz schreiben, dann ersetzen: Ein Abbruch mittendrin ließe sonst halbe Einstellungen zurück.
         val temporary = Files.createTempFile(path.toAbsolutePath().parent, ".${path.fileName}", ".tmp")

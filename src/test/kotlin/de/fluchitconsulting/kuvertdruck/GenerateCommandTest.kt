@@ -205,17 +205,4 @@ class GenerateCommandTest : FunSpec({
         result.err shouldContain "--nr"
         result.err shouldNotContain "gibt es nicht"
     }
-
-    test("ein Format, das nicht ins Fach passt, ist ein Fehler") {
-        val directory = tempdir().toPath()
-        directory.resolve("kuvertdruck.yaml").writeText(
-            "profile:\n  buero:\n    drucker: x\n    formate:\n      DL:\n        einzug: oben\n",
-        )
-        val bogen = TestBogen.registered().saveTo(directory.resolve("marke.pdf"))
-
-        val result = runCli(testEnvironment(directory), "erzeuge", bogen.toString())
-
-        result.exitCode shouldBe 1
-        result.err shouldContain "ins Fach passen höchstens 216 mm"
-    }
 })

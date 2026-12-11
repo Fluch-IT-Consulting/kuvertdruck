@@ -10,11 +10,17 @@ fun Settings.effectiveDefaultProfile(): String? =
 
 /**
  * Ein neues Druckerprofil. Das erste wird Standardprofil; ein Standardprofil, das schon gilt, bleibt es, auch wenn
- * es nur gilt, weil es das einzige ist.
+ * es nur gilt, weil es das einzige ist. Was die Datei beim Lesen ablehnt, lehnt es mit derselben Meldung ab.
  */
-fun Settings.withNewProfile(name: String, profile: Druckerprofil): Settings {
+fun Settings.withNewProfile(name: String, printer: String, tray: String, mediaType: String): Settings {
     if (name.isBlank() || name.startsWith("-")) throw SettingsException("„$name“ taugt nicht als Name eines Druckerprofils.")
     profiles.entryNamed(name)?.let { throw SettingsException("Druckerprofil „${it.key}“ gibt es schon.") }
+    val profile =
+        try {
+            Druckerprofil(printer = printer, tray = tray, mediaType = mediaType)
+        } catch (e: IllegalArgumentException) {
+            throw SettingsException(e.message.orEmpty())
+        }
     val default = effectiveDefaultProfile() ?: name.takeIf { profiles.isEmpty() }
     return copy(profiles = profiles + (name to profile), defaultProfile = default)
 }
@@ -56,6 +62,6 @@ fun Settings.withVersatz(profileName: String, formatName: String, versatz: Versa
     val entry =
         named.profile.formats.entryNamed(formatName)
             ?: throw SettingsException("$formatName ist im Druckerprofil „${named.name}“ nicht eingetragen.")
-    val updated = entry.value.copy(versatzX = versatz.xMm, versatzY = versatz.yMm)
+    val updated = entry.value.copy(versatz = versatz)
     return copy(profiles = profiles + (named.name to named.profile.copy(formats = named.profile.formats + (entry.key to updated))))
 }

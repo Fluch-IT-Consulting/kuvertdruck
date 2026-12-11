@@ -47,10 +47,13 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
     fun markeOnKuvert(widthMm: Double, heightMm: Double): Rectangle2D.Double =
         Rectangle2D.Double(format.widthMm - format.markenlage.rightMm - widthMm, format.markenlage.topMm, widthMm, heightMm)
 
-    /** Was eine Druckseite mit einer Marke dieser Größe verhindert; leer, wenn sie geht. */
+    /**
+     * Was eine Druckseite mit einer Marke dieser Größe verhindert; leer, wenn sie geht. Ob das Kuvert ins Fach passt,
+     * sagt [trayProblem].
+     */
     fun problems(widthMm: Double, heightMm: Double): List<String> {
         val marke = markeOnKuvert(widthMm, heightMm)
-        return listOfNotNull(trayProblem(), markeOffKuvert(marke), markeOffPage(marke))
+        return listOfNotNull(markeOffKuvert(marke), markeOffPage(marke))
     }
 
     /** Die Länge in Einzugsrichtung, also auf der Druckseite von oben nach unten. */

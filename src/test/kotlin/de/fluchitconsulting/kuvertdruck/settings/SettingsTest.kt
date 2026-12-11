@@ -9,6 +9,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -72,13 +73,36 @@ class SettingsTest : FunSpec({
 
         test("geschrieben und wieder gelesen bleibt alles erhalten, ohne leere Schlüssel") {
             val file = SettingsFile(tempdir().toPath().resolve("unter/ordner/kuvertdruck.yaml"))
-            val original = settings("buero" to profile("C6" to EingemessenesFormat(Einzug.LEFT, 0.5, 1.0)))
+            val original = settings("buero" to profile("C6" to EingemessenesFormat(Einzug.LEFT, Versatz(0.5, 1.0))))
 
-            file.save(original)
+            file.update { original }
 
             file.load() shouldBe original
             file.path.readText() shouldNotContain "standardprofil"
             file.path.readText() shouldContain "einzug: \"links\""
+        }
+
+        test("eine Datei mit Versatz liest und schreibt sich unverändert") {
+            val file = tempdir().toPath().resolve("kuvertdruck.yaml")
+            val text =
+                """
+                standardprofil: "buero"
+                profile:
+                  "buero":
+                    drucker: "HP_LaserJet"
+                    formate:
+                      "DL":
+                        einzug: "rechts"
+                        versatz-x: 1.5
+                        versatz-y: -0.5
+                      "C6":
+                        einzug: "oben"
+                """.trimIndent() + "\n"
+            file.writeText(text)
+
+            SettingsFile(file).update { it }
+
+            file.readText() shouldBe text
         }
 
         test("eine leere Datei sind leere Einstellungen") {
@@ -114,6 +138,47 @@ class SettingsTest : FunSpec({
             file.writeText("profile:\n  a:\n    drucker: x\n    formate:\n      DL:\n        einzug: seitlich\n")
 
             shouldThrow<SettingsException> { SettingsFile(file).load() }.message shouldContain "links, rechts, oben, unten"
+        }
+    }
+
+    context("Fehler beim Wählen und Ändern nennen die Datei") {
+        fun file(): SettingsFile = SettingsFile(tempdir().toPath().resolve("kuvertdruck.yaml"))
+
+        test("beim Wählen") {
+            val file = file()
+
+            shouldThrow<SettingsException> { file.select(null, null) }.message shouldBe
+                "Es gibt noch kein Druckerprofil; anlegen mit kuvertdruck profil neu <name> --drucker <cups-name>. " +
+                "Einstellungen: ${file.path}"
+        }
+
+        test("beim Ändern, und geschrieben wird nichts") {
+            val file = file()
+
+            shouldThrow<SettingsException> { file.update { it.withDefaultProfile("buero") } }.message shouldContain
+                "Einstellungen: ${file.path}"
+            file.path.exists() shouldBe false
+        }
+
+        test("ein ungültiger Wert für ein neues Profil mit derselben Meldung wie beim Lesen") {
+            val file = file()
+
+            shouldThrow<SettingsException> { file.update { it.withNewProfile("buero", "HP", "Manual Feed", DEFAULT_MEDIA_TYPE) } }
+                .message shouldContain "fach: „Manual Feed“"
+            file.path.exists() shouldBe false
+        }
+    }
+
+    context("ein Kuvert, das nicht ins Fach passt") {
+        val quer = settings("a" to profile("DL" to EingemessenesFormat(Einzug.TOP)))
+
+        test("lässt sich nicht wählen, also weder drucken noch einmessen") {
+            shouldThrow<SettingsException> { quer.select(null, null) }.message shouldContain "ins Fach passen höchstens 216 mm"
+        }
+
+        test("lässt sich nicht ins Profil eintragen") {
+            shouldThrow<SettingsException> { settings("a" to profile()).withFormat("a", "DL", Einzug.TOP) }.message shouldContain
+                "ins Fach passen höchstens 216 mm"
         }
     }
 
