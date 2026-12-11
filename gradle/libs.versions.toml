@@ -8,7 +8,7 @@ kotlin = "2.4.21"
 clikt = "5.2.1"
 junit = "6.1.3"
 kotest = "6.2.7"
-ktlintPlugin = "14.2.0"  # Gradle-Plugin; welche ktlint-CLI es startet, sagt ktlintCli
+ktlintPlugin = "15.0.0"  # Gradle-Plugin; welche ktlint-CLI es startet, sagt ktlintCli
 ktlintCli = "1.8.0"
 
 [libraries]
