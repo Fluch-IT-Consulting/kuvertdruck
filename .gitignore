@@ -1,0 +1,21 @@
+# Gradle
+.gradle/
+build/
+
+# Kotlin
+.kotlin/
+
+# IDE
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# Persönliche Claude-Code-Einstellungen (enthält lokale Pfade)
+.claude/settings.local.json
+
+# Internetmarken enthalten echte Anschriften und gültiges Porto. Test-PDFs
+# entstehen im Test; was zum Ausprobieren dient, liegt in privat/.
+*.pdf
+privat/

@@ -1,0 +1,37 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# In Markdown sind zwei Leerzeichen am Zeilenende ein harter Umbruch – die dürfen bleiben.
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{yaml,yml,toml}]
+indent_size = 2
+
+[*.{kt,kts}]
+# Übernommen aus dem Rechnungsgenerator, samt den dort begründeten Abweichungen.
+ktlint_code_style = ktlint_official
+max_line_length = 140
+
+# Verlangt bei Kotest `class XTest :\n    FunSpec({` und rückt den ganzen Spec ein.
+ktlint_standard_class-signature = disabled
+
+# Erzwingt ab zwei Parametern eine mehrzeilige Signatur, auch wenn sie in eine Zeile passt.
+ktlint_standard_function-signature = disabled
+
+# Verbietet KDoc über einem test(…)-Aufruf in Kotest-Specs; die Regel kennt nur an/aus.
+ktlint_standard_kdoc = disabled
+
+# Läuft seit ktlint 1.7.0 nicht mehr von selbst. Der Hook in .claude/settings.json
+# stützt sich auf sie: Er entfernt Importe, die vor ihrer Verwendung eingefügt wurden.
+ktlint_standard_no-unused-imports = enabled
+
+# when-Blöcke als Tabellen lesen sich ohne Leerzeilen zwischen den Zweigen besser.
+ktlint_standard_blank-line-between-when-conditions = disabled
