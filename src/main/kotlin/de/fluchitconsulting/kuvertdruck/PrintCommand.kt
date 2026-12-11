@@ -5,7 +5,7 @@ import com.github.ajalt.clikt.core.CoreCliktCommand
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.types.path
-import de.fluchitconsulting.kuvertdruck.printer.Lp
+import de.fluchitconsulting.kuvertdruck.printer.Cups
 import de.fluchitconsulting.kuvertdruck.printer.PrintJob
 import de.fluchitconsulting.kuvertdruck.settings.Selection
 import java.nio.file.Files
@@ -26,7 +26,7 @@ class PrintCommand(private val environment: Environment) : CoreCliktCommand(name
         temporary.toFile().deleteOnExit()
         try {
             val empfaenger = writeDruckseiten(bogen, number, chosen.placement, temporary)
-            Lp(environment.runner).print(temporary, chosen.printJob())
+            Cups(environment.runner).print(temporary, chosen.printJob())
             empfaenger.forEachIndexed { index, lines -> echo(druckseiteLine(index + 1, lines)) }
             echo(insertHint(chosen))
         } finally {

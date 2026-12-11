@@ -3,7 +3,9 @@ package de.fluchitconsulting.kuvertdruck.settings
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import kotlinx.serialization.SerializationException
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -12,9 +14,13 @@ import kotlin.io.path.writeText
 /** Eine Einstellung, die fehlt, nicht stimmt oder nicht zum Aufruf passt; die Meldung ist für den Benutzer. */
 class SettingsException(message: String) : RuntimeException(message)
 
-private val yaml = Yaml(configuration = YamlConfiguration(encodeDefaults = true, strictMode = true))
+/** Ohne die Vorgaben: Eine von Hand knapp gehaltene Datei bleibt knapp. */
+private val yaml = Yaml(configuration = YamlConfiguration(encodeDefaults = false, strictMode = true))
 
-/** Die Einstellungsdatei; fehlt sie, gelten leere Einstellungen. */
+/**
+ * Die Einstellungsdatei; fehlt sie, gelten leere Einstellungen. Wer sie schreibt, schreibt sie neu: Werte bleiben,
+ * Kommentare und Formatierung nicht.
+ */
 class SettingsFile(val path: Path) {
     fun load(): Settings {
         if (!path.exists()) return Settings()
@@ -31,7 +37,14 @@ class SettingsFile(val path: Path) {
 
     fun save(settings: Settings) {
         path.parent?.createDirectories()
-        path.writeText(yaml.encodeToString(Settings.serializer(), settings) + "\n")
+        // Erst ganz schreiben, dann ersetzen: Ein Abbruch mittendrin ließe sonst halbe Einstellungen zurück.
+        val temporary = Files.createTempFile(path.toAbsolutePath().parent, ".${path.fileName}", ".tmp")
+        try {
+            temporary.writeText(yaml.encodeToString(Settings.serializer(), settings) + "\n")
+            Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
     }
 
     companion object {

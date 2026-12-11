@@ -71,7 +71,7 @@ class KuvertdruckCommand(environment: Environment) : CoreCliktCommand(name = "ku
             help = "Die Fassung des Programms ausgeben und beenden",
             message = { "kuvertdruck $it" },
         )
-        subcommands(GenerateCommand(environment), PrintCommand(environment))
+        subcommands(GenerateCommand(environment), PrintCommand(environment), ProfileCommand(environment))
     }
 
     override fun help(context: Context) = "Druckt Internetmarken der Deutschen Post direkt auf Kuverts."
