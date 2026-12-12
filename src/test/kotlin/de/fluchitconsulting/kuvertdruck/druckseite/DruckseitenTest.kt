@@ -43,8 +43,6 @@ private val c6 = Kuvertformat.BUILT_IN.first { it.name == "C6" }
 private val MIT = Markenart.MIT_ANSCHRIFT
 private val OHNE = Markenart.OHNE_ANSCHRIFT
 
-private fun Marke.inner() = Rectangle2D.Double(left + inset, bottom + inset, width - 2 * inset, height - 2 * inset)
-
 private fun Marke.bounds() = Rectangle2D.Double(left, bottom, width, height)
 
 private fun PDDocument.render(page: Int = 0): BufferedImage = PDFRenderer(this).renderImageWithDPI(page, DPI)
@@ -166,7 +164,7 @@ class DruckseitenTest : FunSpec({
                 val marke = findMarken(document).single()
                 druckseitenOf(bogen, placement).load().use { pages ->
                     val image = pages.render()
-                    val area = pixels(bogenToPage(marke, placement, Zone.LESEZONE).createTransformedShape(marke.inner()).bounds2D)
+                    val area = pixels(bogenToPage(marke, placement, Zone.LESEZONE).createTransformedShape(marke.content).bounds2D)
                     image.inkInside(area) to image.inkOutside(area)
                 }
             }
@@ -196,7 +194,7 @@ class DruckseitenTest : FunSpec({
     fun Druckseiten.shouldShowIn(page: Int, marke: Marke, placement: KuvertPlacement, zone: Zone) =
         load().use { druckseiten ->
             val image = druckseiten.render(page)
-            val area = pixels(bogenToPage(marke, placement, zone).createTransformedShape(marke.inner()).bounds2D)
+            val area = pixels(bogenToPage(marke, placement, zone).createTransformedShape(marke.content).bounds2D)
             image.inkInside(area) shouldBeGreaterThan 100_000L
             image.inkOutside(area) shouldBe 0
         }

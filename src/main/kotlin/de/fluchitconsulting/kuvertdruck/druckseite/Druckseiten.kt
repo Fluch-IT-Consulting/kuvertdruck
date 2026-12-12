@@ -99,12 +99,8 @@ private fun render(bogen: PDDocument, marken: List<PlacedMarke>, placement: Kuve
             result.addPage(page)
             PDPageContentStream(result, page).use { stream ->
                 stream.transform(Matrix(bogenToPage(marke, placement, zone)))
-                stream.addRect(
-                    (marke.left + marke.inset).toFloat(),
-                    (marke.bottom + marke.inset).toFloat(),
-                    (marke.width - 2 * marke.inset).toFloat(),
-                    (marke.height - 2 * marke.inset).toFloat(),
-                )
+                val content = marke.content
+                stream.addRect(content.x.toFloat(), content.y.toFloat(), content.width.toFloat(), content.height.toFloat())
                 stream.clip()
                 stream.drawForm(form)
             }
