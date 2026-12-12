@@ -4,8 +4,8 @@ import de.fluchitconsulting.kuvertdruck.units.ptToMm
 
 /**
  * Eine Marke auf einer Seite des Bogens: das Rechteck durch die Mittelpunkte ihrer vier Schnittmarken, in
- * PDF-Punkten mit dem Ursprung unten links. So weit wie [inset] ragen die Schnittmarken in das Rechteck hinein;
- * was davon frei bleibt, ist der Inhalt der Marke.
+ * PDF-Punkten mit dem Ursprung unten links. Die Arme der Schnittmarken liegen auf seinen Kanten; um [inset] nach
+ * innen gerückt bleibt von ihnen nichts, und was darin liegt, ist der Inhalt der Marke.
  */
 data class Marke(
     val pageIndex: Int,

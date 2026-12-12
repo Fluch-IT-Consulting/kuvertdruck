@@ -40,7 +40,9 @@ internal class StrokedLines(page: PDPage) : PDFGraphicsStreamEngine(page) {
     override fun getCurrentPoint(): Point2D = current
 
     override fun strokePath() {
-        lines += path
+        val ctm = graphicsState.currentTransformationMatrix
+        val width = graphicsState.lineWidth * maxOf(ctm.scalingFactorX, ctm.scalingFactorY)
+        lines += path.map { it.copy(width = width.toDouble()) }
         path.clear()
     }
 
