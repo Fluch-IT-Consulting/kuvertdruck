@@ -11,12 +11,13 @@ import java.awt.geom.Point2D
 private const val INK_BELOW = 160
 
 /**
- * In welcher Zone die Marke der Größe [widthMm] × [heightMm] auf der [page]-ten Druckseite (ab 0) sitzt: die Mitte
- * dessen, was gedruckt wird, aufs Kuvert zurückgerechnet. Null, wenn sie in keiner oder in beiden läge.
+ * In welcher Zone eine Marke der Größe [sizeMm] (Breite to Höhe) auf der [page]-ten Druckseite (ab 0) sitzt: die
+ * Mitte dessen, was gedruckt wird, aufs Kuvert zurückgerechnet. Null, wenn sie in keiner oder in beiden läge.
  */
-fun zoneOnPage(pdf: ByteArray, page: Int, placement: KuvertPlacement, widthMm: Double, heightMm: Double): Zone? {
+fun zoneOnPage(pdf: ByteArray, page: Int, placement: KuvertPlacement, sizeMm: Pair<Double, Double>): Zone? {
     val onKuvert = placement.toPage().inverseTransform(inkCentre(pdf, page), null)
-    return Zone.entries.singleOrNull { placement.markeOnKuvert(widthMm, heightMm, it).contains(onKuvert) }
+    val (width, height) = sizeMm
+    return Zone.entries.singleOrNull { placement.markeOnKuvert(width, height, it).contains(onKuvert) }
 }
 
 /** Die Mitte der bedruckten Fläche in PDF-Punkten, Ursprung unten links; bei 72 dpi ist ein Pixel ein Punkt. */
