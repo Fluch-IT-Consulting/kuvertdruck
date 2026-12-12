@@ -46,7 +46,7 @@ private val mixedSizes = listOf(90.0 to 47.0, OhneAnschriftGeometry.MARKE_WIDTH_
 /** Die Zonen, in denen die Marken auf den Druckseiten sitzen; [sizes] in derselben Reihenfolge. */
 private fun Path.zones(sizes: List<Pair<Double, Double>>): List<Zone?> {
     val pdf = readBytes()
-    return sizes.mapIndexed { page, (width, height) -> zoneOnPage(pdf, page, workspaceDl, width, height) }
+    return sizes.mapIndexed { page, size -> zoneOnPage(pdf, page, workspaceDl, size) }
 }
 
 private fun CliResult.druckseitenLines() = out.lines().drop(1).filter { it.isNotEmpty() }
