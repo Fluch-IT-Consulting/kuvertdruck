@@ -11,7 +11,11 @@ import org.apache.pdfbox.pdmodel.PDDocument
  */
 private val MIN_EDGE = 20.0.mmToPt()
 
-/** Abstand des Beschnitts zu den Armen der Schnittmarken, damit von ihren Strichen nichts mitkommt. */
+/**
+ * Abstand des Beschnitts zu den Armen der Schnittmarken. Die Arme liegen auf den Kanten der Marke, also genügt ihre
+ * halbe Strichstärke und dieser Abstand. Nicht um die Länge der Arme beschneiden: Die Marke ohne Anschrift trägt
+ * Logo und Preis bis 2,9 pt an ihre Kanten heran (#31).
+ */
 private const val CLEARANCE = 0.5
 
 /** Die Marken des Bogens, Seite für Seite in der Druckreihenfolge der Post. */
@@ -28,7 +32,7 @@ private fun markeFrom(topLeft: Schnittmarke, all: List<Schnittmarke>, pageIndex:
     val topRight = rightNeighbour(topLeft, all) ?: return null
     val bottomLeft = neighbourBelow(topLeft, all) ?: return null
     val bottomRight = all.firstOrNull { same(it.x, topRight.x) && same(it.y, bottomLeft.y) } ?: return null
-    val inset = listOf(topLeft, topRight, bottomLeft, bottomRight).maxOf { it.halfArm } + CLEARANCE
+    val inset = listOf(topLeft, topRight, bottomLeft, bottomRight).maxOf { it.halfLineWidth } + CLEARANCE
     return Marke(pageIndex, topLeft.x, bottomLeft.y, topRight.x, topLeft.y, inset)
 }
 

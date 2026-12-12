@@ -141,9 +141,16 @@ data class GridSlot(val row: Int, val column: Int) {
  * ihre vier Schnittmarken selbst; wo Marken aneinanderstoßen, liegen zwei Kreuze deckungsgleich übereinander.
  * Dazu Text außerhalb jeder Marke, den die Post nicht liefert.
  *
- * Die Reihenfolge von [marken] ist die Druckreihenfolge.
+ * Die Reihenfolge von [marken] ist die Druckreihenfolge. Ohne [crosses] fehlen die Schnittmarken, ohne [content]
+ * alles andere; so lässt sich beides für sich messen.
  */
-class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0, val rotation: Int = 0) {
+class TestBogen(
+    val marken: List<TestMarke>,
+    val origin: Double = 0.0,
+    val rotation: Int = 0,
+    val crosses: Boolean = true,
+    val content: Boolean = true,
+) {
     /** Die Lagen der Schnittmarken, jede einmal. */
     val schnittmarken: Set<Pair<Double, Double>> get() = marken.flatMap { it.corners }.toSet()
 
@@ -162,13 +169,17 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0, val rotat
         val matrixCode = matrixCode(document)
         PDPageContentStream(document, page).use { stream ->
             marken.forEach { marke ->
-                marke.corners.forEach { (x, y) -> stream.schnittmarke(x.toFloat(), y.toFloat()) }
-                stream.content(marke, matrixCode)
+                if (crosses) marke.corners.forEach { (x, y) -> stream.schnittmarke(x.toFloat(), y.toFloat()) }
+                if (content) stream.content(marke, matrixCode)
             }
-            stream.text(origin + 40.0, origin + 40.0, TextLine(0.0, 0.0, 10f), "Seitenfuß außerhalb jeder Marke")
+            if (content) stream.text(origin + 40.0, origin + 40.0, TextLine(0.0, 0.0, 10f), "Seitenfuß außerhalb jeder Marke")
         }
         return document
     }
+
+    fun withoutCrosses() = TestBogen(marken, origin, rotation, crosses = false)
+
+    fun onlyCrosses() = TestBogen(marken, origin, rotation, content = false)
 
     fun bytes(): ByteArray = toPdf().use { document -> ByteArrayOutputStream().also { document.save(it) }.toByteArray() }
 

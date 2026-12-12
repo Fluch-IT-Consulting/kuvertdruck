@@ -45,6 +45,8 @@ private val OHNE = Markenart.OHNE_ANSCHRIFT
 
 private fun Marke.inner() = Rectangle2D.Double(left + inset, bottom + inset, width - 2 * inset, height - 2 * inset)
 
+private fun Marke.bounds() = Rectangle2D.Double(left, bottom, width, height)
+
 private fun PDDocument.render(page: Int = 0): BufferedImage = PDFRenderer(this).renderImageWithDPI(page, DPI)
 
 /** [area] in PDF-Punkten mit dem Ursprung unten links, als Pixel des Bildes einer A4-Seite. */
@@ -93,27 +95,43 @@ class DruckseitenTest : FunSpec({
         zone: Zone? = null,
     ) = druckseiten(bogen.bytes(), placement, number, zone)
 
-    context("die Druckseite trägt den Inhalt der Marke vollständig und nichts von den Schnittmarken") {
-        withData(
-            nameFn = { "${it.format.name}, ${it.einzug.description}" },
+    val placements =
+        listOf(
             KuvertPlacement(dl, Einzug.RIGHT),
             KuvertPlacement(dl, Einzug.LEFT),
             KuvertPlacement(c6, Einzug.TOP),
             KuvertPlacement(c6, Einzug.BOTTOM),
-        ) { placement ->
-            TestBogen.registered().load().use { bogen ->
-                val marke = findMarken(bogen).single()
-                val onBogen = bogen.render().inkInside(pixels(marke.inner()))
+        )
+    val bogenArten = mapOf("mit Anschrift" to TestBogen.registered(), "ohne Anschrift" to TestBogen.ohneAnschrift())
 
-                druckseitenOf(TestBogen.registered(), placement).load().use { druckseiten ->
-                    druckseiten.numberOfPages shouldBe 1
-                    val image = druckseiten.render()
-                    val area = pixels(bogenToPage(marke, placement, Zone.LESEZONE).createTransformedShape(marke.inner()).bounds2D)
+    context("die Druckseite trägt den Inhalt der Marke vollständig, auch was nah an ihren Kanten steht") {
+        withData(
+            nameFn = { (art, placement) -> "$art, ${placement.format.name}, ${placement.einzug.description}" },
+            bogenArten.keys.flatMap { art -> placements.map { art to it } },
+        ) { (art, placement) ->
+            val bogen = bogenArten.getValue(art)
+            val marke = bogen.load().use { findMarken(it).single() }
+            val zone = Markenart.of(marke).zone
+            // Ohne Schnittmarken gerendert zählt nur der Inhalt, und zwar bis an die Kanten der Marke.
+            val onBogen = bogen.withoutCrosses().load().use { it.render().inkInside(pixels(marke.bounds())) }
 
-                    onBogen shouldBeGreaterThan 1_000_000L
-                    image.inkInside(area).toDouble() shouldBe (onBogen.toDouble() plusOrMinus onBogen * 0.02)
-                    image.inkOutside(area) shouldBe 0
-                }
+            druckseitenOf(bogen, placement).load().use { druckseiten ->
+                druckseiten.numberOfPages shouldBe 1
+                val image = druckseiten.render()
+                val area = pixels(bogenToPage(marke, placement, zone).createTransformedShape(marke.bounds()).bounds2D)
+
+                onBogen shouldBeGreaterThan 1_000_000L
+                // Die Kantenglättung verschiebt die Summe um bis zu 2,5 %; der Beschnitt um die Armlänge nahm 22 % (#31).
+                image.inkInside(area).toDouble() shouldBe (onBogen.toDouble() plusOrMinus onBogen * 0.03)
+                image.inkOutside(area) shouldBe 0
+            }
+        }
+    }
+
+    context("von den Schnittmarken kommt nichts auf die Druckseite") {
+        withData(bogenArten) { bogen ->
+            druckseitenOf(bogen.onlyCrosses()).load().use { druckseiten ->
+                druckseiten.render().inkOutside(Rectangle()) shouldBe 0
             }
         }
     }

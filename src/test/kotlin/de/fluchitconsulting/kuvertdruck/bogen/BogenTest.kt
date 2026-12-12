@@ -48,18 +48,17 @@ class BogenTest : FunSpec({
         marke.heightMm shouldBe (47.0 plusOrMinus 0.01)
     }
 
-    test("der Beschnitt lässt die Arme der Schnittmarken draußen") {
+    test("der Beschnitt liegt zwischen den Armen der Schnittmarken auf den Kanten und dem Inhalt") {
         val marke =
             TestBogen
-                .registered()
+                .ohneAnschrift()
                 .load()
                 .use { findMarken(it) }
                 .single()
 
-        marke.inset shouldBeGreaterThan PostGeometry.CROSS_HALF_ARM.toDouble() + PostGeometry.CROSS_LINE_WIDTH / 2
-        // Das „E“ von EINSCHREIBEN steht am weitesten links, die Absenderzeile am weitesten oben.
-        marke.inset shouldBeLessThan PostGeometry.Lines.product.left
-        marke.inset shouldBeLessThan PostGeometry.Lines.sender.top - PostGeometry.Lines.sender.size
+        marke.inset shouldBeGreaterThan PostGeometry.CROSS_LINE_WIDTH / 2.0
+        // Das Logo der Marke ohne Anschrift steht am nächsten an einer Kante.
+        marke.inset shouldBeLessThan OhneAnschriftGeometry.LOGO.top
     }
 
     test("eine Seitenbox außerhalb von 0,0 verschiebt die Marke mit") {
