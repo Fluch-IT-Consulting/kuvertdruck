@@ -43,8 +43,7 @@ private const val SEAM = 2
 private val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
 private val c6 = Kuvertformat.BUILT_IN.first { it.name == "C6" }
 
-private val MIT = Markenart.MIT_ANSCHRIFT
-private val OHNE = Markenart.OHNE_ANSCHRIFT
+private fun erkannt(number: Int) = Anschrift.Erkannt(testEmpfaenger(number))
 
 private fun Marke.bounds() = Rectangle2D.Double(left, bottom, width, height)
 
@@ -195,14 +194,14 @@ class DruckseitenTest : FunSpec({
         val result = druckseitenOf(TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1)))
 
         result.load().use { it.numberOfPages shouldBe 2 }
-        result.pages shouldBe listOf(Druckseite(1, MIT, testEmpfaenger(1)), Druckseite(2, MIT, testEmpfaenger(2)))
+        result.pages shouldBe listOf(Druckseite(1, erkannt(1)), Druckseite(2, erkannt(2)))
     }
 
     test("number wählt eine Marke in der Druckreihenfolge, gezählt wird die Seite der erzeugten Datei") {
         val result = druckseitenOf(TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1), GridSlot(1, 0)), number = 3)
 
         result.load().use { it.numberOfPages shouldBe 1 }
-        result.pages shouldBe listOf(Druckseite(1, MIT, testEmpfaenger(3)))
+        result.pages shouldBe listOf(Druckseite(1, erkannt(3)))
     }
 
     /** Die Marke liegt mit ihrem Inhalt in der [zone], und außerhalb ist nichts gedruckt. */
@@ -226,7 +225,7 @@ class DruckseitenTest : FunSpec({
 
             val result = druckseitenOf(TestBogen.mixed(), placement)
 
-            result.pages shouldBe listOf(Druckseite(1, MIT, testEmpfaenger(1)), Druckseite(2, OHNE, emptyList()))
+            result.pages shouldBe listOf(Druckseite(1, erkannt(1)), Druckseite(2, Anschrift.Ohne))
             result.shouldShowIn(0, mit, placement, Zone.LESEZONE)
             result.shouldShowIn(1, ohne, placement, Zone.FRANKIERZONE)
         }
@@ -234,31 +233,32 @@ class DruckseitenTest : FunSpec({
 
     context("ohne Anschrift ist eine Marke, die in die Frankierzone passt, bis genau 74 × 40 mm") {
         withData(
-            nameFn = { (size, art) -> "${size.first} × ${size.second} mm: $art" },
-            (40.0 to 35.0) to OHNE,
-            (74.0 to 40.0) to OHNE,
-            (74.1 to 40.0) to MIT,
-            (74.0 to 40.1) to MIT,
-        ) { (size, art) ->
-            druckseitenOf(TestBogen.ohneAnschrift(size.first, size.second)).pages.single().markenart shouldBe art
+            nameFn = { (size, ohne) -> "${size.first} × ${size.second} mm: ${if (ohne) "ohne" else "mit"} Anschrift" },
+            (40.0 to 35.0) to true,
+            (74.0 to 40.0) to true,
+            (74.1 to 40.0) to false,
+            (74.0 to 40.1) to false,
+        ) { (size, ohne) ->
+            val anschrift = druckseitenOf(TestBogen.ohneAnschrift(size.first, size.second)).pages.single().anschrift
+            (anschrift == Anschrift.Ohne) shouldBe ohne
         }
     }
 
-    context("zone setzt jede Marke in diese Zone, die Art bleibt") {
+    context("zone setzt jede Marke in diese Zone, die Anschrift bleibt") {
         withData(Zone.entries) { zone ->
             val placement = KuvertPlacement(dl, Einzug.RIGHT)
             val marken = TestBogen.mixed().load().use { findMarken(it) }
 
             val result = druckseitenOf(TestBogen.mixed(), placement, zone = zone)
 
-            result.pages.map { it.markenart } shouldBe listOf(MIT, OHNE)
-            result.pages[1].empfaenger shouldBe emptyList()
+            result.pages.map { it.anschrift } shouldBe listOf(erkannt(1), Anschrift.Ohne)
             marken.forEachIndexed { page, marke -> result.shouldShowIn(page, marke, placement, zone) }
         }
     }
 
-    test("ohne erkennbaren Empfänger entsteht die Druckseite trotzdem, mit leerem Empfänger") {
-        druckseitenOf(TestBogen.withoutEmpfaenger()).pages shouldBe listOf(Druckseite(1, MIT, emptyList()), Druckseite(2, MIT, emptyList()))
+    test("ohne erkennbaren Empfänger entsteht die Druckseite trotzdem") {
+        druckseitenOf(TestBogen.withoutEmpfaenger()).pages shouldBe
+            listOf(Druckseite(1, Anschrift.NichtErkannt), Druckseite(2, Anschrift.NichtErkannt))
     }
 
     context("ein Bogen, aus dem keine Druckseiten werden, ist ein Fehler mit Meldung für den Benutzer") {

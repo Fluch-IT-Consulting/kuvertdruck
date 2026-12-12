@@ -6,10 +6,10 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
+import de.fluchitconsulting.kuvertdruck.druckseite.Anschrift
 import de.fluchitconsulting.kuvertdruck.druckseite.Druckseite
 import de.fluchitconsulting.kuvertdruck.druckseite.Druckseiten
 import de.fluchitconsulting.kuvertdruck.druckseite.DruckseitenException
-import de.fluchitconsulting.kuvertdruck.druckseite.Markenart
 import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.Zone
@@ -45,10 +45,10 @@ internal fun druckseitenFrom(bogen: Path, placement: KuvertPlacement, number: In
 internal fun druckseiteLine(page: Druckseite): String = "Druckseite ${page.number}: ${aboutMarke(page)}"
 
 private fun aboutMarke(page: Druckseite): String =
-    when {
-        page.markenart == Markenart.OHNE_ANSCHRIFT -> "Marke ohne Anschrift"
-        page.empfaenger.isEmpty() -> "(Empfänger nicht erkannt)"
-        else -> page.empfaenger.joinToString(", ")
+    when (val anschrift = page.anschrift) {
+        Anschrift.Ohne -> "Marke ohne Anschrift"
+        Anschrift.NichtErkannt -> "(Empfänger nicht erkannt)"
+        is Anschrift.Erkannt -> anschrift.empfaenger.joinToString(", ")
     }
 
 /** `--nr N` wählt eine einzelne Marke, 1 ist die erste in der Druckreihenfolge der Post. */
