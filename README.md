@@ -2,10 +2,18 @@
 
 Druckt Internetmarken der Deutschen Post direkt auf Kuverts.
 
-Die Post liefert gekaufte Internetmarken als PDF auf einem A4-Bogen. Kuvertdruck
-schneidet jede Marke aus und setzt sie auf eine A4-Seite genau dorthin, wo ein
-mittig eingezogenes Kuvert im Drucker liegt – so lässt sich das Kuvert direkt
-bedrucken, ohne Etikett und ohne Schere.
+Wer bei der Deutschen Post Internetmarken kauft, bekommt sie als PDF: einen
+A4-Bogen mit einer oder mehreren Marken. Stehen Absender und Empfänger schon auf
+der Marke, muss sie eigentlich nur noch aufs Kuvert. Der Umweg über Etiketten
+ist dafür zu aufwendig. Bisher hieß das zum Beispiel für mich: einen Screenshot
+der Marke machen, ihn in einem OpenOffice-Dokument an die passende Stelle setzen
+und das Dokument auf das Kuvert drucken – für jede Marke von Hand.
+
+Kuvertdruck nimmt diese Handarbeit ab. Es erkennt die Marken im PDF der Post
+selbst und setzt jede auf eine eigene A4-Seite, genau dorthin, wo ein mittig
+eingezogenes Kuvert im Drucker liegt. Diese Seiten gehen direkt an den Drucker
+oder in ein neues PDF, das sich wie jedes andere drucken lässt – ohne Etikett,
+ohne Schere und ohne Screenshot.
 
 ## Installation
 
