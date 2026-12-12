@@ -46,7 +46,9 @@ eingetragen ist.
 - **Mechanismus**: `Point2D` statt `u, v`, eine kleine Klasse `TextStyle(font,
   size)` mit benannten Konstanten; die Ecken eines Rechtecks als Liste von
   Punkten, gezeichnet als ein geschlossener Pfad.
-- **Beleg**: #9, `druckseite/Testseite.kt` 9.38 → 10.0.
+- **Beleg**: #9, `druckseite/Testseite.kt` 9.38 → 10.0. #28, im Testcode
+  `druckseite/TestseiteTest.kt` 9.68 → 10.0: Helfer nehmen `Pair<Double,
+  Double>` statt `u, v`, ein Schritt.
 
 ### Prüfung in den Eintrag, fehlende Angaben einzeln abfangen
 
@@ -101,5 +103,16 @@ eingetragen ist.
 - **Beleg**: #22, `settings/Profiles.kt` 9.68 (Complex Method) → 9.38 mit
   einem Helfer über drei `String` → 9.68 (String Heavy) mit einem Helfer über
   ein Lambda. Gegriffen hat „Ein Zweig weniger statt eines Helfers“.
+
+### Primitive Obsession erscheint, obwohl der Anteil sinkt
+
+- **Befund**: Primitive Obsession als „introduced“, obwohl `value-before` schon
+  über der Schwelle von 30 % lag und der neue Anteil darunter ist.
+- **Bedingungen**: Eine Datei mit wenigen Funktionen bekommt mehrere neue. Unter
+  einer Mindestzahl von Funktionen meldet CodeScene den Anteil offenbar nicht;
+  mit den neuen ist sie erreicht, und der alte Anteil zählt mit.
+- **Grenzen**: Die Mindestzahl ist nicht gemessen, nur ihre Wirkung.
+- **Beleg**: #28, `druckseite/TestseiteTest.kt` 10.0 → 9.68 bei 54,5 % → 52,2 %;
+  behoben mit „Koordinaten als Punkt“.
 
 ## Fehlschläge

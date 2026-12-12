@@ -58,10 +58,15 @@ kuvertdruck einmessen --kuvert DL --links 9,5 --rechts 10,5 --oben 10 --unten 10
   `lpoptions -p <drucker> -l`.
 - `--einzug` sagt, welche Kante des Kuverts, auf seine Vorderseite gesehen,
   zuerst in den Drucker geht: `links`, `rechts`, `oben` oder `unten`.
-- `testseite` druckt einen Rahmen genau 10 mm innerhalb der Kuvertkanten. Mit
-  dem Lineal die vier Abstände vom Rahmen zu den Kanten messen und an
-  `einmessen` geben; es rechnet daraus den Versatz und speichert ihn. Danach
-  eine neue Testseite drucken, bis alle vier Abstände 10 mm sind.
+- `testseite` druckt einen Rahmen genau 10 mm innerhalb der Kuvertkanten. Die
+  vier Abstände vom Rahmen zu den Kanten gehen an `einmessen`; es rechnet daraus
+  den Versatz und speichert ihn. Danach eine neue Testseite drucken, bis alle
+  vier Abstände 10 mm sind.
+- Abgelesen wird an den Maßstäben in der Mitte der Ränder: Der letzte ganz
+  sichtbare Strich ist der Abstand, Striche alle 0,5 mm von 7 bis 11 mm. Die
+  Kante, die vorausgeht, hat keinen Maßstab, denn sie liegt am oberen Rand der
+  Seite, den der Drucker nicht bedruckt; dort und außerhalb von 7 bis 11 mm
+  misst man mit dem Lineal.
 - `testseite --umriss` druckt zusätzlich den Umriss des Kuverts, für einen
   ersten Probedruck auf Normalpapier.
 - `profil liste`, `profil zeige`, `profil standard` und `profil loesche`
