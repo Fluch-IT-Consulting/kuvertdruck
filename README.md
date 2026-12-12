@@ -3,11 +3,11 @@
 Druckt Internetmarken der Deutschen Post direkt auf Kuverts.
 
 Wer bei der Deutschen Post Internetmarken kauft, bekommt sie als PDF: einen
-A4-Bogen mit einer oder mehreren Marken. Stehen Absender und Empfänger schon auf
-der Marke, muss sie eigentlich nur noch aufs Kuvert. Der Umweg über Etiketten
-ist dafür zu aufwendig. Bisher hieß das zum Beispiel für mich: einen Screenshot
-der Marke machen, ihn in einem OpenOffice-Dokument an die passende Stelle setzen
-und das Dokument auf das Kuvert drucken – für jede Marke von Hand.
+A4-Bogen mit einer oder mehreren Marken. Von dort muss jede Marke nur noch aufs
+Kuvert, und der Umweg über Etiketten ist dafür zu aufwendig. Bisher hieß das zum
+Beispiel für mich: einen Screenshot der Marke machen, ihn in einem
+OpenOffice-Dokument an die passende Stelle setzen und das Dokument auf das
+Kuvert drucken – für jede Marke von Hand.
 
 Kuvertdruck nimmt diese Handarbeit ab. Es erkennt die Marken im PDF der Post
 selbst und setzt jede auf eine eigene A4-Seite, genau dorthin, wo ein mittig
@@ -77,9 +77,10 @@ kuvertdruck erzeuge marke.pdf --zeigen   # und im Betrachter öffnen
 ```
 
 Die Marken zählen in der Reihenfolge, in der die Post den Bogen füllt: Zeile
-für Zeile von oben nach unten, in der Zeile von links nach rechts. Zu jeder
-Druckseite nennt Kuvertdruck den Empfänger, damit klar ist, welches Kuvert
-gerade dran ist.
+für Zeile von oben nach unten, in der Zeile von links nach rechts. Trägt die
+Marke eine Anschrift, nennt Kuvertdruck zu ihrer Druckseite den Empfänger, damit
+klar ist, welches Kuvert gerade dran ist; sonst steht dort „(Empfänger nicht
+erkannt)“, und die Druckseite entsteht trotzdem.
 
 `drucke` gibt den Auftrag mit festen Optionen an CUPS (`lp`), damit kein
 Treiber die Seite skaliert oder verschiebt. Das geht unter macOS und Linux.
