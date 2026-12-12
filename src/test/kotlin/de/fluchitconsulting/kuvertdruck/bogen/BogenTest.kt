@@ -5,13 +5,13 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.multipdf.PDFMergerUtility
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.common.PDRectangle
+import java.awt.geom.Rectangle2D
 import java.io.ByteArrayOutputStream
 
 /** Gespeichert und wieder geladen, wie ein Bogen von der Platte. */
@@ -56,9 +56,17 @@ class BogenTest : FunSpec({
                 .use { findMarken(it) }
                 .single()
 
-        marke.inset shouldBeGreaterThan PostGeometry.CROSS_LINE_WIDTH / 2.0
+        val content = marke.content
+        val halfStroke = PostGeometry.CROSS_LINE_WIDTH / 2.0
+        (content.minX - marke.left) shouldBeGreaterThan halfStroke
+        (marke.right - content.maxX) shouldBeGreaterThan halfStroke
+        (content.minY - marke.bottom) shouldBeGreaterThan halfStroke
+        (marke.top - content.maxY) shouldBeGreaterThan halfStroke
         // Das Logo der Marke ohne Anschrift steht am nächsten an einer Kante.
-        marke.inset shouldBeLessThan OhneAnschriftGeometry.LOGO.top
+        val logo = OhneAnschriftGeometry.LOGO
+        content.contains(
+            Rectangle2D.Double(marke.left + logo.left, marke.top - logo.top - logo.height, logo.width, logo.height),
+        ) shouldBe true
     }
 
     test("eine Seitenbox außerhalb von 0,0 verschiebt die Marke mit") {
