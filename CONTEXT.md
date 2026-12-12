@@ -13,8 +13,18 @@ davon; er trägt eine oder mehrere Marken.
 
 **Marke**:
 Eine einzelne Internetmarke auf dem Bogen, begrenzt durch ihre vier
-Schnittmarken; sie umfasst Absender, Frankierung und Empfänger.
+Schnittmarken; sie trägt immer die Frankierung, eine Marke mit Anschrift dazu
+Absender und Empfänger.
 _Zu meiden_: Internetmarke (der Produktname der Post), Etikett, Briefmarke
+
+**Marke mit Anschrift**:
+Eine Marke, die neben der Frankierung Absender und Empfänger trägt; sie
+gehört in die Lesezone.
+_Zu meiden_: Adressmarke
+
+**Marke ohne Anschrift**:
+Eine Marke, die nur die Frankierung trägt; sie gehört in die Frankierzone.
+_Zu meiden_: Marke ohne Adresse, Frankiermarke
 
 **Druckreihenfolge**:
 Die Reihenfolge, in der die Post die Marken auf den Bogen setzt: Seite für
@@ -46,10 +56,25 @@ Die Maße eines Kuverts unter einem Namen; eingebaut sind DL, C6, C6/5, C5 und
 B6, eigene gibt es nur mit Namen in den Einstellungen.
 _Zu meiden_: Umschlaggröße, Papierformat
 
+**Zone**:
+Ein Bereich auf der Vorderseite des Kuverts, den die Post für einen Zweck
+vorsieht und von den Rändern aus misst, gleich für jedes Kuvertformat; eine
+Marke sitzt in der Frankierzone oder in der Lesezone.
+
+**Frankierzone**:
+Die Zone in der rechten oberen Ecke, 74 mm breit und 40 mm hoch, für
+Frankierungen und Vermerke der Post.
+_Zu meiden_: Briefmarkenfeld
+
+**Lesezone**:
+Die Zone, in der die Post die Anschrift liest: mindestens 40 mm vom oberen
+und 15 mm von den übrigen Rändern entfernt.
+_Zu meiden_: Adressfeld, Anschriftfeld
+
 **Markenlage**:
 Wo die Marke auf dem Kuvert sitzt, als Abstand vom rechten und vom oberen
-Rand; sie gilt je Kuvertformat.
-_Zu meiden_: Frankierzone, Markenposition
+Rand; sie gilt je Kuvertformat und Zone.
+_Zu meiden_: Markenposition, Platzierung
 
 **Leserichtung**:
 Das Kuvert so betrachtet, wie man seine Vorderseite liest; rechts und oben

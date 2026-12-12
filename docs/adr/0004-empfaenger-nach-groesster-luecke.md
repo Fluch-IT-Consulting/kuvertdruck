@@ -5,6 +5,9 @@ Empfänger ist der Text unterhalb der größten senkrechten Lücke zwischen zwei
 aufeinanderfolgenden Zeilen; in dieser Lücke sitzt der Strichcode, der selbst
 kein Text ist.
 
+Das gilt nur für eine Marke mit Anschrift; eine Marke ohne Anschrift hat
+keinen Empfänger (ADR-0007).
+
 ## Verworfen
 
 - **Feste Zeilennummern und die Schriftgröße.** Das große „R“ beim
