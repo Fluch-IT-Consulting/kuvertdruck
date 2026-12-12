@@ -4,6 +4,7 @@ import de.fluchitconsulting.kuvertdruck.kuvert.FRAME_INSET_MM
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.MARKE_HEIGHT_MM
 import de.fluchitconsulting.kuvertdruck.kuvert.MARKE_WIDTH_MM
+import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import de.fluchitconsulting.kuvertdruck.units.formatMm
 import org.apache.pdfbox.pdmodel.PDDocument
@@ -33,7 +34,7 @@ fun testseite(placement: KuvertPlacement, outline: Boolean): ByteArray =
             val kuvert = Rectangle2D.Double(0.0, 0.0, format.widthMm, format.heightMm)
             if (outline) canvas.dashedRect(kuvert)
             canvas.frame(kuvert)
-            canvas.markePlace(placement.markeOnKuvert(MARKE_WIDTH_MM, MARKE_HEIGHT_MM))
+            canvas.markePlace(placement.markeOnKuvert(MARKE_WIDTH_MM, MARKE_HEIGHT_MM, Zone.LESEZONE))
             canvas.instructions(placement, outline)
         }
         ByteArrayOutputStream().also { document.save(it) }.toByteArray()

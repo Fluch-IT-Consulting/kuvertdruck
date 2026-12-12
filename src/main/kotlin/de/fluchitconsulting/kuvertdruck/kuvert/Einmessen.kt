@@ -4,7 +4,7 @@ import de.fluchitconsulting.kuvertdruck.units.formatMm
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-/** So groß ist eine Marke der Post; die Testseite zeigt ihren Platz. */
+/** So groß ist eine Marke mit Anschrift; die Testseite zeigt ihren Platz, fürs Einmessen genügt der eine (#31). */
 const val MARKE_WIDTH_MM = 90.0
 const val MARKE_HEIGHT_MM = 47.0
 

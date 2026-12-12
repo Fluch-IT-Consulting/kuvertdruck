@@ -10,6 +10,7 @@ import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
 import de.fluchitconsulting.kuvertdruck.kuvert.Markenlage
+import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
@@ -38,6 +39,9 @@ private const val SEAM = 2
 
 private val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
 private val c6 = Kuvertformat.BUILT_IN.first { it.name == "C6" }
+
+private val MIT = Markenart.MIT_ANSCHRIFT
+private val OHNE = Markenart.OHNE_ANSCHRIFT
 
 private fun Marke.inner() = Rectangle2D.Double(left + inset, bottom + inset, width - 2 * inset, height - 2 * inset)
 
@@ -82,8 +86,12 @@ private fun Druckseiten.load(): PDDocument = Loader.loadPDF(pdf)
 
 class DruckseitenTest : FunSpec({
 
-    fun druckseitenOf(bogen: TestBogen, placement: KuvertPlacement = KuvertPlacement(dl, Einzug.RIGHT), number: Int? = null) =
-        druckseiten(bogen.bytes(), placement, number)
+    fun druckseitenOf(
+        bogen: TestBogen,
+        placement: KuvertPlacement = KuvertPlacement(dl, Einzug.RIGHT),
+        number: Int? = null,
+        zone: Zone? = null,
+    ) = druckseiten(bogen.bytes(), placement, number, zone)
 
     context("die Druckseite trägt den Inhalt der Marke vollständig und nichts von den Schnittmarken") {
         withData(
@@ -100,7 +108,7 @@ class DruckseitenTest : FunSpec({
                 druckseitenOf(TestBogen.registered(), placement).load().use { druckseiten ->
                     druckseiten.numberOfPages shouldBe 1
                     val image = druckseiten.render()
-                    val area = pixels(bogenToPage(marke, placement).createTransformedShape(marke.inner()).bounds2D)
+                    val area = pixels(bogenToPage(marke, placement, Zone.LESEZONE).createTransformedShape(marke.inner()).bounds2D)
 
                     onBogen shouldBeGreaterThan 1_000_000L
                     image.inkInside(area).toDouble() shouldBe (onBogen.toDouble() plusOrMinus onBogen * 0.02)
@@ -122,8 +130,8 @@ class DruckseitenTest : FunSpec({
                     .load()
                     .use { findMarken(it) }
                     .single()
-            val onKuvert = placement.markeOnKuvert(marke.widthMm, marke.heightMm)
-            val t = bogenToPage(marke, placement)
+            val onKuvert = placement.markeOnKuvert(marke.widthMm, marke.heightMm, Zone.LESEZONE)
+            val t = bogenToPage(marke, placement, Zone.LESEZONE)
 
             // Links oben auf dem Bogen ist links oben auf dem Kuvert, rechts unten ist rechts unten: nichts gespiegelt.
             t.at(marke.left, marke.top).shouldBeAt(placement.toPage().at(onKuvert.minX, onKuvert.minY))
@@ -140,7 +148,7 @@ class DruckseitenTest : FunSpec({
                 val marke = findMarken(document).single()
                 druckseitenOf(bogen, placement).load().use { pages ->
                     val image = pages.render()
-                    val area = pixels(bogenToPage(marke, placement).createTransformedShape(marke.inner()).bounds2D)
+                    val area = pixels(bogenToPage(marke, placement, Zone.LESEZONE).createTransformedShape(marke.inner()).bounds2D)
                     image.inkInside(area) to image.inkOutside(area)
                 }
             }
@@ -156,18 +164,70 @@ class DruckseitenTest : FunSpec({
         val result = druckseitenOf(TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1)))
 
         result.load().use { it.numberOfPages shouldBe 2 }
-        result.pages shouldBe listOf(Druckseite(1, testEmpfaenger(1)), Druckseite(2, testEmpfaenger(2)))
+        result.pages shouldBe listOf(Druckseite(1, MIT, testEmpfaenger(1)), Druckseite(2, MIT, testEmpfaenger(2)))
     }
 
     test("number wählt eine Marke in der Druckreihenfolge, gezählt wird die Seite der erzeugten Datei") {
         val result = druckseitenOf(TestBogen.inGrid(GridSlot(0, 0), GridSlot(0, 1), GridSlot(1, 0)), number = 3)
 
         result.load().use { it.numberOfPages shouldBe 1 }
-        result.pages shouldBe listOf(Druckseite(1, testEmpfaenger(3)))
+        result.pages shouldBe listOf(Druckseite(1, MIT, testEmpfaenger(3)))
+    }
+
+    /** Die Marke liegt mit ihrem Inhalt in der [zone], und außerhalb ist nichts gedruckt. */
+    fun Druckseiten.shouldShowIn(page: Int, marke: Marke, placement: KuvertPlacement, zone: Zone) =
+        load().use { druckseiten ->
+            val image = druckseiten.render(page)
+            val area = pixels(bogenToPage(marke, placement, zone).createTransformedShape(marke.inner()).bounds2D)
+            image.inkInside(area) shouldBeGreaterThan 100_000L
+            image.inkOutside(area) shouldBe 0
+        }
+
+    context("auf einem gemischten Bogen sitzt jede Marke nach ihrer Art, auf jedem Kuvertformat und mit jedem Einzug") {
+        withData(
+            nameFn = { "${it.format.name}, ${it.einzug.description}" },
+            Kuvertformat.BUILT_IN
+                .flatMap { format ->
+                    Einzug.entries.map { KuvertPlacement(format, it) }
+                }.filter { it.trayProblem() == null },
+        ) { placement ->
+            val (mit, ohne) = TestBogen.mixed().load().use { findMarken(it) }
+
+            val result = druckseitenOf(TestBogen.mixed(), placement)
+
+            result.pages shouldBe listOf(Druckseite(1, MIT, testEmpfaenger(1)), Druckseite(2, OHNE, emptyList()))
+            result.shouldShowIn(0, mit, placement, Zone.LESEZONE)
+            result.shouldShowIn(1, ohne, placement, Zone.FRANKIERZONE)
+        }
+    }
+
+    context("ohne Anschrift ist eine Marke, die in die Frankierzone passt, bis genau 74 × 40 mm") {
+        withData(
+            nameFn = { (size, art) -> "${size.first} × ${size.second} mm: $art" },
+            (40.0 to 35.0) to OHNE,
+            (74.0 to 40.0) to OHNE,
+            (74.1 to 40.0) to MIT,
+            (74.0 to 40.1) to MIT,
+        ) { (size, art) ->
+            druckseitenOf(TestBogen.ohneAnschrift(size.first, size.second)).pages.single().markenart shouldBe art
+        }
+    }
+
+    context("zone setzt jede Marke in diese Zone, die Art bleibt") {
+        withData(Zone.entries) { zone ->
+            val placement = KuvertPlacement(dl, Einzug.RIGHT)
+            val marken = TestBogen.mixed().load().use { findMarken(it) }
+
+            val result = druckseitenOf(TestBogen.mixed(), placement, zone = zone)
+
+            result.pages.map { it.markenart } shouldBe listOf(MIT, OHNE)
+            result.pages[1].empfaenger shouldBe emptyList()
+            marken.forEachIndexed { page, marke -> result.shouldShowIn(page, marke, placement, zone) }
+        }
     }
 
     test("ohne erkennbaren Empfänger entsteht die Druckseite trotzdem, mit leerem Empfänger") {
-        druckseitenOf(TestBogen.withoutEmpfaenger()).pages shouldBe listOf(Druckseite(1, emptyList()), Druckseite(2, emptyList()))
+        druckseitenOf(TestBogen.withoutEmpfaenger()).pages shouldBe listOf(Druckseite(1, MIT, emptyList()), Druckseite(2, MIT, emptyList()))
     }
 
     context("ein Bogen, aus dem keine Druckseiten werden, ist ein Fehler mit Meldung für den Benutzer") {
@@ -196,7 +256,7 @@ class DruckseitenTest : FunSpec({
             val klein = KuvertPlacement(Kuvertformat("Klein", 100.0, 60.0, Markenlage(20.0, 5.0)), Einzug.TOP)
 
             shouldThrow<DruckseitenException> { druckseitenOf(TestBogen.registered(), klein) }.message shouldContain
-                "passt mit der Markenlage 20 mm von rechts, 5 mm von oben nicht auf das Klein"
+                "passt in der Lesezone mit der Markenlage 20 mm von rechts, 5 mm von oben nicht auf das Klein"
         }
     }
 })

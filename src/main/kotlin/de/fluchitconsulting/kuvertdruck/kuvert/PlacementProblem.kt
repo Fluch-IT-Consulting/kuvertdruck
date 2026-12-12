@@ -6,12 +6,17 @@ import de.fluchitconsulting.kuvertdruck.units.formatMm
 sealed interface PlacementProblem {
     val message: String
 
-    /** Eine Marke dieser Größe ragt an der Markenlage über das Kuvert hinaus. */
-    data class MarkeOffKuvert(val format: Kuvertformat, val markeWidthMm: Double, val markeHeightMm: Double) : PlacementProblem {
+    /** Eine Marke dieser Größe ragt an der Markenlage der [zone] über das Kuvert hinaus. */
+    data class MarkeOffKuvert(
+        val format: Kuvertformat,
+        val zone: Zone,
+        val markeWidthMm: Double,
+        val markeHeightMm: Double,
+    ) : PlacementProblem {
         override val message: String
             get() =
-                "Eine Marke von ${markeWidthMm.formatMm()} × ${markeHeightMm.formatMm()} mm passt mit der Markenlage " +
-                    "${format.markenlage} nicht auf das $format."
+                "Eine Marke von ${markeWidthMm.formatMm()} × ${markeHeightMm.formatMm()} mm passt in der ${zone.description} " +
+                    "mit der Markenlage ${format.markenlageIn(zone)} nicht auf das $format."
     }
 
     /** Der Versatz schiebt die Marke teilweise von der A4-Seite. */

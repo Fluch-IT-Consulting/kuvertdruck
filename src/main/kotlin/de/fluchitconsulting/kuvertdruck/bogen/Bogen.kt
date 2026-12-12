@@ -6,8 +6,8 @@ import org.apache.pdfbox.pdmodel.PDDocument
 /**
  * Keine Marke der Post ist so schmal. Zwei Kreuze, die näher beieinander liegen, säumen eine Lücke zwischen zwei
  * Marken: Sie sind unmittelbare Nachbarn, die Regel aus ADR-0003 hält sie also nicht ab, und als Kante genommen
- * entstünde eine erfundene Marke in der Lücke. Größer als die kürzeste Kante einer Marke (47 mm) darf der Wert nicht
- * werden.
+ * entstünde eine erfundene Marke in der Lücke. Größer als die kürzeste Kante einer Marke (35 mm bei der Marke
+ * ohne Anschrift) darf der Wert nicht werden.
  */
 private val MIN_EDGE = 20.0.mmToPt()
 

@@ -70,17 +70,32 @@ kuvertdruck einmessen --kuvert DL --links 9,5 --rechts 10,5 --oben 10 --unten 10
 ## Marken drucken
 
 ```bash
-kuvertdruck drucke marke.pdf             # jede Marke auf ein Kuvert
-kuvertdruck drucke marke.pdf --nr 2      # nur die zweite
-kuvertdruck erzeuge marke.pdf            # nur die Datei marke.kuvert.pdf
-kuvertdruck erzeuge marke.pdf --zeigen   # und im Betrachter öffnen
+kuvertdruck drucke marke.pdf                  # jede Marke auf ein Kuvert
+kuvertdruck drucke marke.pdf --nr 2           # nur die zweite
+kuvertdruck drucke marke.pdf --zone=lesezone  # jede Marke in die Lesezone
+kuvertdruck erzeuge marke.pdf                 # nur die Datei marke.kuvert.pdf
+kuvertdruck erzeuge marke.pdf --zeigen        # und im Betrachter öffnen
 ```
 
 Die Marken zählen in der Reihenfolge, in der die Post den Bogen füllt: Zeile
-für Zeile von oben nach unten, in der Zeile von links nach rechts. Trägt die
-Marke eine Anschrift, nennt Kuvertdruck zu ihrer Druckseite den Empfänger, damit
-klar ist, welches Kuvert gerade dran ist; sonst steht dort „(Empfänger nicht
-erkannt)“, und die Druckseite entsteht trotzdem.
+für Zeile von oben nach unten, in der Zeile von links nach rechts.
+
+Wohin eine Marke kommt, sagt ihre Größe. Eine Marke mit Anschrift trägt Absender
+und Empfänger und sitzt in der Lesezone, dort, wo die Post die Anschrift liest,
+an der Markenlage des Kuvertformats. Eine Marke ohne Anschrift trägt nur die
+Frankierung; sie ist so klein, dass sie in die Frankierzone oben rechts passt
+(74 × 40 mm), und sitzt dort, auf jedem Kuvertformat 10 mm von rechts und 5 mm
+von oben. Die Anschrift schreibt man dann selbst darunter. Ein Bogen darf beide
+Arten mischen.
+
+`--zone=frankierzone` oder `--zone=lesezone` setzt alle Marken des Aufrufs in
+diese Zone, mit `--nr` nur die gewählte. Passt eine Marke dort nicht aufs
+Kuvert, entsteht keine Druckseite.
+
+Zu jeder Druckseite nennt Kuvertdruck den Empfänger, damit klar ist, welches
+Kuvert gerade dran ist. Bei einer Marke ohne Anschrift steht dort „Marke ohne
+Anschrift“. Lässt sich der Empfänger einer Marke mit Anschrift nicht lesen,
+steht dort „(Empfänger nicht erkannt)“, und die Druckseite entsteht trotzdem.
 
 `drucke` gibt den Auftrag mit festen Optionen an CUPS (`lp`), damit kein
 Treiber die Seite skaliert oder verschiebt. Das geht unter macOS und Linux.
@@ -136,9 +151,11 @@ des Profils.
 ### Eigene Kuvertformate
 
 `kuvertdruck formate` nennt die eingebauten Kuvertformate DL, C6, C6/5, C5 und
-B6 mit Maßen und Markenlage. Eigene stehen mit Namen in den Einstellungen; unter
-dem Namen eines eingebauten lässt sich dessen Markenlage überschreiben. Die
-Markenlage misst in Leserichtung vom rechten und vom oberen Rand des Kuverts.
+B6 mit Maßen und der Markenlage in der Lesezone, dazu die Markenlage in der
+Frankierzone, die für jedes Kuvertformat gleich ist. Eigene Kuvertformate stehen
+mit Namen in den Einstellungen; unter dem Namen eines eingebauten lässt sich
+dessen Markenlage in der Lesezone überschreiben. Die Markenlage misst in
+Leserichtung vom rechten und vom oberen Rand des Kuverts.
 
 ```yaml
 formate:
