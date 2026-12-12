@@ -1,5 +1,6 @@
 package de.fluchitconsulting.kuvertdruck.bogen
 
+import de.fluchitconsulting.kuvertdruck.druckseite.Markenart
 import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
@@ -32,15 +33,11 @@ class ProbedruckTest : FunSpec({
                 test(probedruck.name) {
                     val expected = probedruck.expectation
                     expected.marken.shouldNotBeEmpty()
-                    expected.marken.forEach { marke ->
-                        marke.page shouldBeInRange 1..expected.pages
-                        marke.empfaenger.shouldNotBeEmpty()
-                    }
+                    expected.marken.forEach { marke -> marke.page shouldBeInRange 1..expected.pages }
                     Loader.loadPDF(probedruck.pdf.toFile()).use { pdf ->
                         pdf.numberOfPages shouldBe expected.pages
                         val marken = findMarken(pdf)
                         marken.map { it.pageIndex + 1 } shouldBe expected.marken.map { it.page }
-                        marken.map { empfaenger(pdf, it) } shouldBe expected.marken.map { it.empfaenger }
                         marken.zip(expected.marken).forEach { pair ->
                             val found = pair.first
                             val wanted = pair.second
@@ -48,8 +45,10 @@ class ProbedruckTest : FunSpec({
                             found.heightMm shouldBe (wanted.heightMm plusOrMinus 0.5)
                         }
                         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
-                        druckseiten(probedruck.pdf.readBytes(), KuvertPlacement(dl, Einzug.RIGHT)).pages.map { it.empfaenger } shouldBe
-                            expected.marken.map { it.empfaenger }
+                        val pages = druckseiten(probedruck.pdf.readBytes(), KuvertPlacement(dl, Einzug.RIGHT)).pages
+                        pages.map { it.empfaenger } shouldBe expected.marken.map { it.empfaenger }
+                        pages.map { it.markenart } shouldBe
+                            expected.marken.map { if (it.empfaenger.isEmpty()) Markenart.OHNE_ANSCHRIFT else Markenart.MIT_ANSCHRIFT }
                     }
                 }
             }

@@ -42,17 +42,19 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
         return transform
     }
 
-    /** Wo eine Marke dieser Größe nach der Markenlage auf dem Kuvert sitzt, in Kuvertkoordinaten. */
-    fun markeOnKuvert(widthMm: Double, heightMm: Double): Rectangle2D.Double =
-        Rectangle2D.Double(format.widthMm - format.markenlage.rightMm - widthMm, format.markenlage.topMm, widthMm, heightMm)
+    /** Wo eine Marke dieser Größe nach der Markenlage der [zone] auf dem Kuvert sitzt, in Kuvertkoordinaten. */
+    fun markeOnKuvert(widthMm: Double, heightMm: Double, zone: Zone): Rectangle2D.Double {
+        val markenlage = format.markenlageIn(zone)
+        return Rectangle2D.Double(format.widthMm - markenlage.rightMm - widthMm, markenlage.topMm, widthMm, heightMm)
+    }
 
     /**
      * Was eine Druckseite mit einer Marke dieser Größe verhindert; leer, wenn sie geht. Ob das Kuvert ins Fach passt,
      * sagt [trayProblem].
      */
-    fun problems(widthMm: Double, heightMm: Double): List<PlacementProblem> {
-        val marke = markeOnKuvert(widthMm, heightMm)
-        return listOfNotNull(markeOffKuvert(marke), markeOffPage(marke))
+    fun problems(widthMm: Double, heightMm: Double, zone: Zone): List<PlacementProblem> {
+        val marke = markeOnKuvert(widthMm, heightMm, zone)
+        return listOfNotNull(markeOffKuvert(marke, zone), markeOffPage(marke))
     }
 
     /** Die Länge in Einzugsrichtung, also auf der Druckseite von oben nach unten. */
@@ -66,11 +68,11 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
             else -> null
         }
 
-    private fun markeOffKuvert(marke: Rectangle2D): PlacementProblem? =
+    private fun markeOffKuvert(marke: Rectangle2D, zone: Zone): PlacementProblem? =
         if (Rectangle2D.Double(0.0, 0.0, format.widthMm, format.heightMm).contains(marke)) {
             null
         } else {
-            PlacementProblem.MarkeOffKuvert(format, marke.width, marke.height)
+            PlacementProblem.MarkeOffKuvert(format, zone, marke.width, marke.height)
         }
 
     private fun markeOffPage(marke: Rectangle2D): PlacementProblem? {

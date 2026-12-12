@@ -7,9 +7,18 @@ data class Markenlage(val rightMm: Double, val topMm: Double) {
     override fun toString() = "${rightMm.formatMm()} mm von rechts, ${topMm.formatMm()} mm von oben"
 }
 
-/** Ein Kuvert in Leserichtung: [widthMm] von links nach rechts, [heightMm] von oben nach unten. */
+/**
+ * Ein Kuvert in Leserichtung: [widthMm] von links nach rechts, [heightMm] von oben nach unten. [markenlage] gilt in
+ * der Lesezone; wo eine Marke sitzt, sagt [markenlageIn].
+ */
 data class Kuvertformat(val name: String, val widthMm: Double, val heightMm: Double, val markenlage: Markenlage) {
     val size: String get() = "${widthMm.formatMm()} × ${heightMm.formatMm()} mm"
+
+    fun markenlageIn(zone: Zone): Markenlage =
+        when (zone) {
+            Zone.FRANKIERZONE -> FRANKIERZONE_MARKENLAGE
+            Zone.LESEZONE -> markenlage
+        }
 
     override fun toString() = "$name ($size)"
 

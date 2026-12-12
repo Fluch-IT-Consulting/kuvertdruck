@@ -10,17 +10,18 @@ import kotlin.io.path.writeText
 
 class FormatsCommandTest : FunSpec({
 
-    test("formate nennt die eingebauten mit Maßen und Markenlage") {
+    test("formate nennt die eingebauten mit Maßen und beiden Markenlagen") {
         val result = runCli(testEnvironment(tempdir().toPath()), "formate")
 
         result.exitCode shouldBe 0
         result.out shouldBe
             """
-            DL    220 × 110 mm  Marke 20 mm von rechts, 43 mm von oben
-            C6    162 × 114 mm  Marke 20 mm von rechts, 47 mm von oben
-            C6/5  229 × 114 mm  Marke 20 mm von rechts, 47 mm von oben
-            C5    229 × 162 mm  Marke 20 mm von rechts, 95 mm von oben
-            B6    176 × 125 mm  Marke 20 mm von rechts, 58 mm von oben
+            DL    220 × 110 mm  Lesezone 20 mm von rechts, 43 mm von oben
+            C6    162 × 114 mm  Lesezone 20 mm von rechts, 47 mm von oben
+            C6/5  229 × 114 mm  Lesezone 20 mm von rechts, 47 mm von oben
+            C5    229 × 162 mm  Lesezone 20 mm von rechts, 95 mm von oben
+            B6    176 × 125 mm  Lesezone 20 mm von rechts, 58 mm von oben
+            Frankierzone auf jedem Kuvertformat 10 mm von rechts, 5 mm von oben
 
             """.trimIndent()
     }
@@ -45,8 +46,8 @@ class FormatsCommandTest : FunSpec({
 
         val lines = runCli(testEnvironment(directory), "formate").out.lines()
 
-        lines.first() shouldBe "DL     220 × 110 mm  Marke 25 mm von rechts, 40 mm von oben  (Markenlage aus den Einstellungen)"
-        lines[5] shouldBe "Karte  150 × 110 mm  Marke 20 mm von rechts, 40,5 mm von oben  (eigenes)"
+        lines.first() shouldBe "DL     220 × 110 mm  Lesezone 25 mm von rechts, 40 mm von oben  (Markenlage aus den Einstellungen)"
+        lines[5] shouldBe "Karte  150 × 110 mm  Lesezone 20 mm von rechts, 40,5 mm von oben  (eigenes)"
     }
 
     test("ein eigener Name, der ein eingebautes verdeckt, ist ein Fehler auf stderr") {
@@ -119,7 +120,7 @@ class FormatsCommandTest : FunSpec({
         val result = runCli(testEnvironment(directory, runner), "drucke", bogen.toString())
 
         result.exitCode shouldBe 1
-        result.err shouldContain "passt mit der Markenlage"
+        result.err shouldContain "passt in der Lesezone mit der Markenlage"
         runner.commands.count { it.first() == "lp" } shouldBe 0
     }
 })

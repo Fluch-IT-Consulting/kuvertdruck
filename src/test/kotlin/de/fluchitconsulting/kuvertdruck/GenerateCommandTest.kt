@@ -1,7 +1,12 @@
 package de.fluchitconsulting.kuvertdruck
 
 import de.fluchitconsulting.kuvertdruck.bogen.GridSlot
+import de.fluchitconsulting.kuvertdruck.bogen.OhneAnschriftGeometry
 import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
+import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
+import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
+import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.shouldBe
@@ -31,6 +36,20 @@ fun workspace(directory: Path): Environment {
     )
     return testEnvironment(directory)
 }
+
+/** Die Lage aus [workspace]. */
+private val workspaceDl = KuvertPlacement(Kuvertformat.BUILT_IN.first { it.name == "DL" }, Einzug.RIGHT)
+
+/** Erst die Marke mit Anschrift, dann die ohne, wie [TestBogen.mixed]. */
+private val mixedSizes = listOf(90.0 to 47.0, OhneAnschriftGeometry.MARKE_WIDTH_MM to OhneAnschriftGeometry.MARKE_HEIGHT_MM)
+
+/** Die Zonen, in denen die Marken auf den Druckseiten sitzen; [sizes] in derselben Reihenfolge. */
+private fun Path.zones(sizes: List<Pair<Double, Double>>): List<Zone?> {
+    val pdf = readBytes()
+    return sizes.mapIndexed { page, (width, height) -> zoneOnPage(pdf, page, workspaceDl, width, height) }
+}
+
+private fun CliResult.druckseitenLines() = out.lines().drop(1).filter { it.isNotEmpty() }
 
 class GenerateCommandTest : FunSpec({
 
@@ -205,5 +224,94 @@ class GenerateCommandTest : FunSpec({
         result.out shouldBe ""
         result.err shouldContain "--nr"
         result.err shouldNotContain "gibt es nicht"
+    }
+
+    context("--zone") {
+        fun mixed(directory: Path) = TestBogen.mixed().saveTo(directory.resolve("gemischt.pdf"))
+
+        test("ohne die Angabe sitzt jede Marke in der Zone ihrer Art, und nur die mit Anschrift nennt einen Empfänger") {
+            val directory = tempdir().toPath()
+
+            val result = runCli(workspace(directory), "erzeuge", mixed(directory).toString())
+
+            result.exitCode shouldBe 0
+            result.druckseitenLines() shouldBe
+                listOf("Druckseite 1: Empfänger 1 GmbH, Musterstraße 1, 12345 Musterstadt", "Druckseite 2: Marke ohne Anschrift")
+            directory.resolve("gemischt.kuvert.pdf").zones(mixedSizes) shouldBe listOf(Zone.LESEZONE, Zone.FRANKIERZONE)
+        }
+
+        test("setzt beide Arten in die Frankierzone oder in die Lesezone; die Meldung zur Marke bleibt") {
+            Zone.entries.forEach { zone ->
+                val directory = tempdir().toPath()
+
+                val result = runCli(workspace(directory), "erzeuge", mixed(directory).toString(), "--zone=${zone.cliName}")
+
+                result.exitCode shouldBe 0
+                result.druckseitenLines()[1] shouldBe "Druckseite 2: Marke ohne Anschrift"
+                directory.resolve("gemischt.kuvert.pdf").zones(mixedSizes) shouldBe listOf(zone, zone)
+            }
+        }
+
+        test("mit --nr gilt sie für die gewählte Marke") {
+            val directory = tempdir().toPath()
+            val bogen = mixed(directory).toString()
+            val target = directory.resolve("gemischt.kuvert.pdf")
+
+            runCli(workspace(directory), "erzeuge", bogen, "--nr", "1", "--zone", "frankierzone").exitCode shouldBe 0
+            target.zones(mixedSizes.take(1)) shouldBe listOf(Zone.FRANKIERZONE)
+
+            val result = runCli(workspace(directory), "erzeuge", bogen, "--nr", "2", "--zone", "lesezone")
+            result.druckseitenLines() shouldBe listOf("Druckseite 1: Marke ohne Anschrift")
+            target.zones(mixedSizes.drop(1)) shouldBe listOf(Zone.LESEZONE)
+        }
+
+        test("passt die Marke damit nicht aufs Kuvert, entsteht keine Druckseite") {
+            val directory = tempdir().toPath()
+            directory.resolve("kuvertdruck.yaml").writeText(
+                """
+                formate:
+                  Klein:
+                    breite: 80
+                    hoehe: 60
+                    markenlage:
+                      rechts: 10
+                      oben: 30
+                profile:
+                  p:
+                    drucker: x
+                    formate:
+                      Klein:
+                        einzug: oben
+                """.trimIndent(),
+            )
+            val bogen = TestBogen.ohneAnschrift().saveTo(directory.resolve("ohne.pdf"))
+
+            runCli(testEnvironment(directory), "erzeuge", bogen.toString()).exitCode shouldBe 0
+            val result =
+                runCli(
+                    testEnvironment(directory),
+                    "erzeuge",
+                    bogen.toString(),
+                    "-o",
+                    directory.resolve("neu.pdf").toString(),
+                    "--zone",
+                    "lesezone",
+                )
+
+            result.exitCode shouldBe 1
+            result.out shouldBe ""
+            result.err shouldContain
+                "Eine Marke von 40 × 35,12 mm passt in der Lesezone mit der Markenlage 10 mm von rechts, 30 mm von oben"
+            directory.resolve("neu.pdf").exists() shouldBe false
+        }
+
+        test("eine andere Zone lehnt schon die Kommandozeile ab") {
+            val directory = tempdir().toPath()
+
+            val result = runCli(workspace(directory), "erzeuge", mixed(directory).toString(), "--zone", "mitte")
+
+            result.exitCode shouldBe 1
+            result.err shouldContain "--zone"
+        }
     }
 })

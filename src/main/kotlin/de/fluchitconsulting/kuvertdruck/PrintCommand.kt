@@ -13,12 +13,13 @@ class PrintCommand(private val environment: Environment) : CoreCliktCommand(name
         .path(mustExist = true, canBeDir = false, mustBeReadable = true)
     private val selection by SelectionOptions()
     private val number by markeNumberOption()
+    private val zone by zoneOption()
 
     override fun help(context: Context) = "Druckt aus einem Bogen je Marke eine Druckseite auf den Drucker des Profils."
 
     override fun run() {
         val chosen = selection.select(environment)
-        val druckseiten = druckseitenFrom(bogen, chosen.placement, number)
+        val druckseiten = druckseitenFrom(bogen, chosen.placement, number, zone)
         Cups(environment.runner).print(druckseiten.pdf, chosen.printJob())
         druckseiten.pages.forEach { echo(druckseiteLine(it)) }
         echo(insertHint(chosen))

@@ -4,6 +4,7 @@ import de.fluchitconsulting.kuvertdruck.bogen.Marke
 import de.fluchitconsulting.kuvertdruck.bogen.empfaenger
 import de.fluchitconsulting.kuvertdruck.bogen.findMarken
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.multipdf.LayerUtility
@@ -20,24 +21,38 @@ import java.io.IOException
 /** Ein Bogen, aus dem keine Druckseiten werden; die Meldung ist für den Benutzer. */
 class DruckseitenException(message: String) : RuntimeException(message)
 
-/** Die [number]-te Seite der erzeugten Datei, ab 1, mit dem Empfänger ihrer Marke; leer, wenn er nicht erkannt ist. */
-data class Druckseite(val number: Int, val empfaenger: List<String>)
+/**
+ * Die [number]-te Seite der erzeugten Datei, ab 1, mit der Art und dem Empfänger ihrer Marke. Leer ist er, wenn er
+ * nicht erkannt ist oder die Marke ohne Anschrift ist.
+ */
+data class Druckseite(val number: Int, val markenart: Markenart, val empfaenger: List<String>)
 
 /** Die Druckseiten als fertiges PDF und, in derselben Reihenfolge, was auf jeder steht. */
 class Druckseiten(val pdf: ByteArray, val pages: List<Druckseite>)
 
+/** Eine Marke mit ihrer Art und der Zone, in die sie kommt. */
+private data class PlacedMarke(val marke: Marke, val art: Markenart, val zone: Zone)
+
 /**
  * Je Marke des [bogen], dem PDF der Post, eine Druckseite, alle oder nur die [number]-te in der Druckreihenfolge der
- * Post. Scheitert mit [DruckseitenException], bevor etwas entsteht, wenn der Bogen nicht taugt oder eine Marke nicht
- * passt.
+ * Post. Jede Marke kommt in die Zone ihrer Art, mit [zone] alle in diese. Scheitert mit [DruckseitenException], bevor
+ * etwas entsteht, wenn der Bogen nicht taugt oder eine Marke nicht passt.
  */
-fun druckseiten(bogen: ByteArray, placement: KuvertPlacement, number: Int? = null): Druckseiten =
+fun druckseiten(bogen: ByteArray, placement: KuvertPlacement, number: Int? = null, zone: Zone? = null): Druckseiten =
     loadBogen(bogen).use { document ->
         val marken = chooseMarken(findMarken(document), number)
         checkUpright(document, marken)
-        checkFits(marken, placement)
-        val pages = marken.mapIndexed { index, marke -> Druckseite(index + 1, empfaenger(document, marke)) }
-        Druckseiten(render(document, marken, placement), pages)
+        val placed = marken.map { marke -> Markenart.of(marke).let { art -> PlacedMarke(marke, art, zone ?: art.zone) } }
+        checkFits(placed, placement)
+        val pages = placed.mapIndexed { index, it -> Druckseite(index + 1, it.art, empfaengerOf(document, it)) }
+        Druckseiten(render(document, placed, placement), pages)
+    }
+
+/** Auf einer Marke ohne Anschrift läse ADR-0004 die Codezeilen als Empfänger. */
+private fun empfaengerOf(bogen: PDDocument, placed: PlacedMarke): List<String> =
+    when (placed.art) {
+        Markenart.MIT_ANSCHRIFT -> empfaenger(bogen, placed.marke)
+        Markenart.OHNE_ANSCHRIFT -> emptyList()
     }
 
 private fun loadBogen(pdf: ByteArray): PDDocument =
@@ -61,8 +76,8 @@ private fun checkUpright(bogen: PDDocument, marken: List<Marke>) {
     if (rotated.isNotEmpty()) fail("Seite ${rotated.joinToString { "${it + 1}" }} des Bogens ist gedreht; das kann Kuvertdruck nicht.")
 }
 
-private fun checkFits(marken: List<Marke>, placement: KuvertPlacement) {
-    val all = marken.flatMap { placement.problems(it.widthMm, it.heightMm) }.distinct()
+private fun checkFits(marken: List<PlacedMarke>, placement: KuvertPlacement) {
+    val all = marken.flatMap { placement.problems(it.marke.widthMm, it.marke.heightMm, it.zone) }.distinct()
     if (all.isNotEmpty()) fail(all.joinToString("\n") { it.message })
 }
 
@@ -70,20 +85,20 @@ private fun fail(message: String): Nothing = throw DruckseitenException(message)
 
 /**
  * Je Marke eine A4-Druckseite: die Seite des Bogens als Vektorgrafik im Maßstab 1:1, so verschoben und gedreht,
- * dass die Marke an ihrer Markenlage auf dem Kuvert liegt, und auf den Inhalt der Marke beschnitten (ADR-0003).
+ * dass die Marke an der Markenlage ihrer Zone auf dem Kuvert liegt, und auf den Inhalt der Marke beschnitten (ADR-0003).
  *
  * Gespeichert, nicht als Dokument: Die Seiten verweisen auf Inhalte des [bogen], und der wird danach geschlossen.
  */
-private fun render(bogen: PDDocument, marken: List<Marke>, placement: KuvertPlacement): ByteArray =
+private fun render(bogen: PDDocument, marken: List<PlacedMarke>, placement: KuvertPlacement): ByteArray =
     PDDocument().use { result ->
         val layers = LayerUtility(result)
         val forms = mutableMapOf<Int, PDFormXObject>()
-        for (marke in marken) {
+        for ((marke, _, zone) in marken) {
             val form = forms.getOrPut(marke.pageIndex) { importPage(layers, bogen, marke.pageIndex) }
             val page = PDPage(PDRectangle.A4)
             result.addPage(page)
             PDPageContentStream(result, page).use { stream ->
-                stream.transform(Matrix(bogenToPage(marke, placement)))
+                stream.transform(Matrix(bogenToPage(marke, placement, zone)))
                 stream.addRect(
                     (marke.left + marke.inset).toFloat(),
                     (marke.bottom + marke.inset).toFloat(),
@@ -105,9 +120,9 @@ private fun importPage(layers: LayerUtility, bogen: PDDocument, pageIndex: Int):
     layers.importPageAsForm(bogen, pageIndex).apply { setMatrix(AffineTransform()) }
 
 /** Seitenkoordinaten des Bogens in PDF-Punkten → Seitenkoordinaten der Druckseite, über das Kuvert in mm. */
-internal fun bogenToPage(marke: Marke, placement: KuvertPlacement): AffineTransform {
+internal fun bogenToPage(marke: Marke, placement: KuvertPlacement, zone: Zone): AffineTransform {
     val k = PT_PER_MM
-    val onKuvert = placement.markeOnKuvert(marke.widthMm, marke.heightMm)
+    val onKuvert = placement.markeOnKuvert(marke.widthMm, marke.heightMm, zone)
     // Der Bogen zählt y nach oben, das Kuvert v nach unten.
     val bogenToKuvert = AffineTransform(1 / k, 0.0, 0.0, -1 / k, onKuvert.x - marke.left / k, onKuvert.y + marke.top / k)
     return placement.toPage().apply { concatenate(bogenToKuvert) }

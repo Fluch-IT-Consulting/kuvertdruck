@@ -27,13 +27,13 @@ data class Expectation(
     }
 }
 
-/** Maße in mm, die Seite ab 1. */
+/** Maße in mm, die Seite ab 1. Ohne [empfaenger] ist es eine Marke ohne Anschrift. */
 @Serializable
 data class ExpectedMarke(
     @SerialName("seite") val page: Int,
     @SerialName("breite") val widthMm: Double,
     @SerialName("hoehe") val heightMm: Double,
-    val empfaenger: List<String>,
+    val empfaenger: List<String> = emptyList(),
 )
 
 data class Probedruck(val pdf: Path, val expectation: Expectation) {

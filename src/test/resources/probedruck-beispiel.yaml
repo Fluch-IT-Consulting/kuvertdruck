@@ -1,5 +1,6 @@
 # Erwartete Werte zu einem Probedruck: gleicher Name wie das PDF, Endung .yaml.
 # Marken in Druckreihenfolge; Maße in mm, Seiten ab 1. Anschriften erfunden.
+# Eine Marke ohne Anschrift hat keinen Eintrag empfaenger.
 seiten: 1
 marken:
   - seite: 1

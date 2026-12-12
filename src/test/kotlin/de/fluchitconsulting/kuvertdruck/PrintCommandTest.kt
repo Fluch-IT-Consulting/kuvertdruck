@@ -1,6 +1,11 @@
 package de.fluchitconsulting.kuvertdruck
 
+import de.fluchitconsulting.kuvertdruck.bogen.OhneAnschriftGeometry
 import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
+import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
+import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
+import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import de.fluchitconsulting.kuvertdruck.printer.ProcessResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
@@ -100,5 +105,20 @@ class PrintCommandTest : FunSpec({
         result.exitCode shouldBe 1
         result.err shouldContain "kein Druckerprofil"
         runner.commands shouldHaveSize 0
+    }
+
+    test("--zone setzt auch beim Drucken die Marken in diese Zone, und eine Marke ohne Anschrift nennt keinen Empfänger") {
+        val directory = tempdir().toPath()
+        val bogen = TestBogen.ohneAnschrift().saveTo(directory.resolve("ohne.pdf"))
+        val runner = RecordingRunner()
+        workspace(directory)
+
+        val result = runCli(testEnvironment(directory, runner), "drucke", bogen.toString(), "--zone", "lesezone")
+
+        result.exitCode shouldBe 0
+        result.out.lines().first() shouldBe "Druckseite 1: Marke ohne Anschrift"
+        val dl = KuvertPlacement(Kuvertformat.BUILT_IN.first { it.name == "DL" }, Einzug.RIGHT)
+        zoneOnPage(runner.printed.single(), 0, dl, OhneAnschriftGeometry.MARKE_WIDTH_MM, OhneAnschriftGeometry.MARKE_HEIGHT_MM) shouldBe
+            Zone.LESEZONE
     }
 })

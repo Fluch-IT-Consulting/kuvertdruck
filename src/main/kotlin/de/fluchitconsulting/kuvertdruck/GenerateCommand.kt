@@ -18,6 +18,7 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
         .path(mustExist = true, canBeDir = false, mustBeReadable = true)
     private val selection by SelectionOptions()
     private val number by markeNumberOption()
+    private val zone by zoneOption()
     private val output by option("-o", "--ausgabe", help = "Die Datei mit den Druckseiten; ohne die Angabe <bogen>.kuvert.pdf")
         .path(canBeDir = false)
     private val show by option(
@@ -35,7 +36,7 @@ class GenerateCommand(private val environment: Environment) : CoreCliktCommand(n
         val viewer = Viewer(environment.runner, environment.osName)
         // Vor dem Schreiben: Auf einem System ohne Betrachter soll --zeigen gar nicht erst anfangen.
         if (show) viewer.requireSupported()
-        val druckseiten = druckseitenFrom(bogen, placement, number)
+        val druckseiten = druckseitenFrom(bogen, placement, number, zone)
         saveReplacing(druckseiten.pdf, target)
         echo(target.toString())
         druckseiten.pages.forEach { echo(druckseiteLine(it)) }

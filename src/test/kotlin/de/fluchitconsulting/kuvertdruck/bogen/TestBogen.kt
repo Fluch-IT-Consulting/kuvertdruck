@@ -61,7 +61,36 @@ object PostGeometry {
     val MATRIX_CODE = Box(176.314, 32.598, 31.209, 31.209)
 }
 
-data class TextLine(val left: Double, val top: Double, val size: Float, val bold: Boolean = false)
+/**
+ * Wie die Post eine Marke ohne Anschrift aufbaut, in PDF-Punkten wie [PostGeometry]. Vermessen am 12.12.2026 an einer
+ * Musteransicht der Post (Ausdruck 4-spaltig, DIN A4), die lokal unter privat/musterboegen/ liegt; übernommen sind
+ * nur Maße und Lagen. Die Schnittmarken zeichnet die Post wie bei der Marke mit Anschrift.
+ */
+object OhneAnschriftGeometry {
+    const val GRID_LEFT = 61.511
+    const val GRID_TOP = 824.727
+
+    const val MARKE_WIDTH_MM = 40.0
+    const val MARKE_HEIGHT_MM = 35.125
+
+    object Lines {
+        val label = TextLine(45.637, 22.817, 8f, bold = true)
+        val date = TextLine(58.392, 22.758, 7f)
+
+        /** Reicht mit dem Strich darüber bis 4,8 pt an die rechte Kante. */
+        val postage = TextLine(94.950, 22.758, 7f)
+
+        /** Unter der größten Lücke und unterhalb der Mitte: Nach ADR-0004 läsen sie sich wie ein Empfänger. */
+        val codes = listOf(TextLine(46.487, 52.427, 7f, mono = true), TextLine(46.487, 59.513, 7f, mono = true))
+    }
+
+    /** Das Logo beginnt 2,9 pt unter der Oberkante und endet wie der Preis 4,8 pt vor der rechten. */
+    val LOGO = PostGeometry.Box(46.203, 2.921, 62.362, 10.394)
+    val POSTAGE_STRIKE = PostGeometry.Box(94.950, 20.414, 13.615, 0.184)
+    val MATRIX_CODE = PostGeometry.Box(7.937, 27.105, 31.209, 31.209)
+}
+
+data class TextLine(val left: Double, val top: Double, val size: Float, val bold: Boolean = false, val mono: Boolean = false)
 
 /** Der Empfänger der [number]-ten Marke eines Test-Bogens, ab 1 in Druckreihenfolge. */
 fun testEmpfaenger(number: Int) = listOf("Empfänger $number GmbH", "Musterstraße $number", "12345 Musterstadt")
@@ -70,7 +99,8 @@ fun testEmpfaenger(number: Int) = listOf("Empfänger $number GmbH", "Musterstra�
  * Eine Marke des Test-Bogens als Rechteck durch die Mittelpunkte ihrer Schnittmarken. Die Ecken werden
  * nicht aus der Breite errechnet: Wo Marken aneinanderstoßen, müssen ihre Kreuze bitgleich übereinanderliegen.
  *
- * [empfaenger] steht wie auf der Marke, ein Zusatz also als erste von höchstens vier Zeilen.
+ * [empfaenger] steht wie auf der Marke, ein Zusatz also als erste von höchstens vier Zeilen. Eine Marke
+ * [ohneAnschrift] trägt die Inhalte nach [OhneAnschriftGeometry], gleich welche Größe sie hat.
  */
 data class TestMarke(
     val left: Double,
@@ -79,9 +109,11 @@ data class TestMarke(
     val bottom: Double,
     val empfaenger: List<String>,
     val registered: Boolean = false,
+    val ohneAnschrift: Boolean = false,
 ) {
     init {
         require(empfaenger.size <= PostGeometry.Lines.EMPFAENGER_SLOTS) { "höchstens vier Zeilen Empfänger" }
+        require(!ohneAnschrift || (empfaenger.isEmpty() && !registered)) { "eine Marke ohne Anschrift trägt nur die Frankierung" }
     }
 
     val corners get() = listOf(left to top, right to top, left to bottom, right to bottom)
@@ -166,11 +198,40 @@ class TestBogen(val marken: List<TestMarke>, val origin: Double = 0.0, val rotat
             return TestBogen(listOf(shifted), origin)
         }
 
-        /** Marken ohne Anschrift, eine davon als Einschreiben: Ihr Empfänger lässt sich nicht erkennen. */
+        /** Marken in voller Größe ohne Empfänger, eine davon als Einschreiben: Ihr Empfänger lässt sich nicht erkennen. */
         fun withoutEmpfaenger() =
             TestBogen(listOf(GridSlot(0, 0).marke(emptyList()), GridSlot(0, 1).marke(emptyList(), registered = true)))
 
         fun registered() = TestBogen(listOf(GridSlot(0, 0).marke(testEmpfaenger(1), registered = true)))
+
+        /** Eine Marke ohne Anschrift, so groß wie auf der Musteransicht aus #31 oder [widthMm] × [heightMm]. */
+        fun ohneAnschrift(
+            widthMm: Double = OhneAnschriftGeometry.MARKE_WIDTH_MM,
+            heightMm: Double = OhneAnschriftGeometry.MARKE_HEIGHT_MM,
+        ) = TestBogen(listOf(markeOhneAnschrift(OhneAnschriftGeometry.GRID_LEFT, OhneAnschriftGeometry.GRID_TOP, widthMm, heightMm)))
+
+        /** Oben eine Marke mit Anschrift, 10 mm darunter eine ohne; beide Arten auf einem Bogen. */
+        fun mixed(): TestBogen {
+            val mit = GridSlot(0, 0).marke(testEmpfaenger(1))
+            val ohne =
+                markeOhneAnschrift(
+                    PostGeometry.GRID_LEFT,
+                    mit.bottom - 10 * PT_PER_MM,
+                    OhneAnschriftGeometry.MARKE_WIDTH_MM,
+                    OhneAnschriftGeometry.MARKE_HEIGHT_MM,
+                )
+            return TestBogen(listOf(mit, ohne))
+        }
+
+        private fun markeOhneAnschrift(left: Double, top: Double, widthMm: Double, heightMm: Double) =
+            TestMarke(
+                left = left,
+                top = top,
+                right = left + widthMm * PT_PER_MM,
+                bottom = top - heightMm * PT_PER_MM,
+                empfaenger = emptyList(),
+                ohneAnschrift = true,
+            )
 
         /** Eine Marke auf einer Seite mit /Rotate 90; die Post liefert das nicht, ein Betrachter, der dreht und speichert, schon. */
         fun rotated() = TestBogen(registered().marken, rotation = 90)
@@ -265,6 +326,7 @@ private fun PDPageContentStream.clippedArm(x: Float, y: Float, arm: PDPageConten
 }
 
 private fun PDPageContentStream.content(marke: TestMarke, matrixCode: PDImageXObject) {
+    if (marke.ohneAnschrift) return frankierung(marke, matrixCode)
     val lines = PostGeometry.Lines
     text(marke, lines.sender, "Erika Musterfrau, Beispielweg 1, 12345 Musterstadt")
     if (marke.registered) text(marke, lines.product, "EINSCHREIBEN")
@@ -276,6 +338,18 @@ private fun PDPageContentStream.content(marke: TestMarke, matrixCode: PDImageXOb
     fill(marke, PostGeometry.LOGO)
     image(marke, PostGeometry.MATRIX_CODE, matrixCode)
     empfaenger(marke)
+}
+
+/** Nur die Frankierung, wie auf der Musteransicht: Logo, Kürzel, Datum, Preis, Matrixcode, zwei Codezeilen. */
+private fun PDPageContentStream.frankierung(marke: TestMarke, matrixCode: PDImageXObject) {
+    val lines = OhneAnschriftGeometry.Lines
+    fill(marke, OhneAnschriftGeometry.LOGO)
+    text(marke, lines.label, "IM")
+    text(marke, lines.date, "01.01.27")
+    text(marke, lines.postage, "0,00")
+    fill(marke, OhneAnschriftGeometry.POSTAGE_STRIKE)
+    image(marke, OhneAnschriftGeometry.MATRIX_CODE, matrixCode)
+    lines.codes.forEach { text(marke, it, "XX XXXX XXXX") }
 }
 
 /** Die Zeilen sitzen unten in den vier Plätzen; ein freier Platz darüber trägt ein Leerzeichen wie bei der Post. */
@@ -305,7 +379,12 @@ private fun PDPageContentStream.text(marke: TestMarke, line: TextLine, text: Str
     text(marke.left + line.left, marke.top - line.top, line, text)
 
 private fun PDPageContentStream.text(x: Double, y: Double, line: TextLine, text: String) {
-    val font = if (line.bold) Standard14Fonts.FontName.HELVETICA_BOLD else Standard14Fonts.FontName.HELVETICA
+    val font =
+        when {
+            line.mono -> Standard14Fonts.FontName.COURIER
+            line.bold -> Standard14Fonts.FontName.HELVETICA_BOLD
+            else -> Standard14Fonts.FontName.HELVETICA
+        }
     beginText()
     setFont(PDType1Font(font), line.size)
     newLineAtOffset(x.toFloat(), y.toFloat())
