@@ -19,6 +19,9 @@ internal data class Word(val x: Double, val baseline: Double, val text: String)
 /**
  * Der Empfänger der [marke], Zeile für Zeile: der Text unter der größten senkrechten Lücke zwischen zwei Zeilen
  * (ADR-0004). Leer, wenn er sich nicht erkennen lässt; die Druckseite entsteht trotzdem (#6).
+ *
+ * Liest nur den Text und gilt nur für eine Marke mit Anschrift: Auf einer ohne läse die Regel die Codezeilen als
+ * Empfänger. Ob eine Marke eine Anschrift trägt, entscheidet ihre Größe, nicht dieses Lesen (ADR-0007).
  */
 fun empfaenger(bogen: PDDocument, marke: Marke): List<String> =
     try {

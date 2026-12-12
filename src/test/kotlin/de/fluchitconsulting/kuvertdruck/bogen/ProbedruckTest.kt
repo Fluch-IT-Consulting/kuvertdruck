@@ -1,6 +1,6 @@
 package de.fluchitconsulting.kuvertdruck.bogen
 
-import de.fluchitconsulting.kuvertdruck.druckseite.Markenart
+import de.fluchitconsulting.kuvertdruck.druckseite.Anschrift
 import de.fluchitconsulting.kuvertdruck.druckseite.druckseiten
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
@@ -46,9 +46,8 @@ class ProbedruckTest : FunSpec({
                         }
                         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
                         val pages = druckseiten(probedruck.pdf.readBytes(), KuvertPlacement(dl, Einzug.RIGHT)).pages
-                        pages.map { it.empfaenger } shouldBe expected.marken.map { it.empfaenger }
-                        pages.map { it.markenart } shouldBe
-                            expected.marken.map { if (it.empfaenger.isEmpty()) Markenart.OHNE_ANSCHRIFT else Markenart.MIT_ANSCHRIFT }
+                        pages.map { it.anschrift } shouldBe
+                            expected.marken.map { if (it.empfaenger.isEmpty()) Anschrift.Ohne else Anschrift.Erkannt(it.empfaenger) }
                     }
                 }
             }

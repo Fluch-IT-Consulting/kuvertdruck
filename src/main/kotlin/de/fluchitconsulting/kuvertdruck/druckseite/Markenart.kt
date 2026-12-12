@@ -5,7 +5,7 @@ import de.fluchitconsulting.kuvertdruck.kuvert.MarkeSize
 import de.fluchitconsulting.kuvertdruck.kuvert.fitsFrankierzone
 
 /** Ob eine Marke Absender und Empfänger trägt. */
-enum class Markenart {
+internal enum class Markenart {
     MIT_ANSCHRIFT,
     OHNE_ANSCHRIFT,
     ;

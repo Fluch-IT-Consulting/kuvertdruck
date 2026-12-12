@@ -26,7 +26,7 @@ class EmpfaengerTest : FunSpec({
         empfaengerOf(rows(10.0 to "Absender", 40.0 to "Code", 48.0 to "Datum"), HEIGHT).shouldBeEmpty()
     }
 
-    test("eine Marke ohne Anschrift hat keinen Empfänger, auch als Einschreiben mit großem R") {
+    test("eine Marke, deren Empfänger sich nicht lesen lässt, hat keinen, auch als Einschreiben mit großem R") {
         TestBogen.withoutEmpfaenger().load().use { document ->
             findMarken(document).map { empfaenger(document, it) } shouldBe listOf(emptyList(), emptyList())
         }

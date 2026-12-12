@@ -22,11 +22,8 @@ import java.io.IOException
 /** Ein Bogen, aus dem keine Druckseiten werden; die Meldung ist für den Benutzer. */
 class DruckseitenException(message: String) : RuntimeException(message)
 
-/**
- * Die [number]-te Seite der erzeugten Datei, ab 1, mit der Art und dem Empfänger ihrer Marke. Leer ist er, wenn er
- * nicht erkannt ist oder die Marke ohne Anschrift ist.
- */
-data class Druckseite(val number: Int, val markenart: Markenart, val empfaenger: List<String>)
+/** Die [number]-te Seite der erzeugten Datei, ab 1, mit der Anschrift ihrer Marke. */
+data class Druckseite(val number: Int, val anschrift: Anschrift)
 
 /** Die Druckseiten als fertiges PDF und, in derselben Reihenfolge, was auf jeder steht. */
 class Druckseiten(val pdf: ByteArray, val pages: List<Druckseite>)
@@ -36,29 +33,23 @@ private class PlacedMarke(val marke: Marke, val bogenToPage: AffineTransform)
 
 /**
  * Je Marke des [bogen], dem PDF der Post, eine Druckseite, alle oder nur die [number]-te in der Druckreihenfolge der
- * Post. Jede Marke kommt in die Zone ihrer Art, mit [zone] alle in diese. Scheitert mit [DruckseitenException], bevor
- * etwas entsteht, wenn der Bogen nicht taugt oder eine Marke nicht passt.
+ * Post. Jede Marke kommt in die Zone, die ihre Größe vorgibt, mit [zone] alle in diese. Scheitert mit
+ * [DruckseitenException], bevor etwas entsteht, wenn der Bogen nicht taugt oder eine Marke nicht passt.
  */
 fun druckseiten(bogen: ByteArray, placement: KuvertPlacement, number: Int? = null, zone: Zone? = null): Druckseiten =
     loadBogen(bogen).use { document ->
         val marken = chooseMarken(findMarken(document), number)
         checkUpright(document, marken)
         val placed = placeAll(marken, placement, zone)
-        val pages =
-            marken.mapIndexed {
-                index,
-                marke,
-                ->
-                Markenart.of(marke).let { Druckseite(index + 1, it, empfaengerOf(document, marke, it)) }
-            }
+        val pages = marken.mapIndexed { index, marke -> Druckseite(index + 1, anschriftOf(document, marke)) }
         Druckseiten(render(document, placed), pages)
     }
 
 /** Auf einer Marke ohne Anschrift läse ADR-0004 die Codezeilen als Empfänger. */
-private fun empfaengerOf(bogen: PDDocument, marke: Marke, art: Markenart): List<String> =
-    when (art) {
-        Markenart.MIT_ANSCHRIFT -> empfaenger(bogen, marke)
-        Markenart.OHNE_ANSCHRIFT -> emptyList()
+private fun anschriftOf(bogen: PDDocument, marke: Marke): Anschrift =
+    when (Markenart.of(marke)) {
+        Markenart.OHNE_ANSCHRIFT -> Anschrift.Ohne
+        Markenart.MIT_ANSCHRIFT -> empfaenger(bogen, marke).let { if (it.isEmpty()) Anschrift.NichtErkannt else Anschrift.Erkannt(it) }
     }
 
 private fun loadBogen(pdf: ByteArray): PDDocument =
