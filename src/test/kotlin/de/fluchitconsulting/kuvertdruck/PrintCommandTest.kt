@@ -5,6 +5,7 @@ import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkeSize
 import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import de.fluchitconsulting.kuvertdruck.printer.ProcessResult
 import io.kotest.core.spec.style.FunSpec
@@ -118,7 +119,12 @@ class PrintCommandTest : FunSpec({
         result.exitCode shouldBe 0
         result.out.lines().first() shouldBe "Druckseite 1: Marke ohne Anschrift"
         val dl = KuvertPlacement(Kuvertformat.BUILT_IN.first { it.name == "DL" }, Einzug.RIGHT)
-        zoneOnPage(runner.printed.single(), 0, dl, OhneAnschriftGeometry.MARKE_WIDTH_MM to OhneAnschriftGeometry.MARKE_HEIGHT_MM) shouldBe
+        zoneOnPage(
+            runner.printed.single(),
+            0,
+            dl,
+            MarkeSize(OhneAnschriftGeometry.MARKE_WIDTH_MM, OhneAnschriftGeometry.MARKE_HEIGHT_MM),
+        ) shouldBe
             Zone.LESEZONE
     }
 })

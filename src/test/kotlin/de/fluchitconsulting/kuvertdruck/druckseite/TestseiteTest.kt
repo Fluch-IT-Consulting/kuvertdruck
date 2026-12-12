@@ -6,6 +6,8 @@ import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
 import de.fluchitconsulting.kuvertdruck.kuvert.MARKE_HEIGHT_MM
 import de.fluchitconsulting.kuvertdruck.kuvert.MARKE_WIDTH_MM
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkePlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkeSize
 import de.fluchitconsulting.kuvertdruck.kuvert.Versatz
 import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import io.kotest.core.spec.style.FunSpec
@@ -13,6 +15,7 @@ import io.kotest.datatest.withData
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.apache.pdfbox.text.PDFTextStripper
@@ -88,7 +91,13 @@ class TestseiteTest : FunSpec({
             // Auch auf den Kanten nichts: Dort läge ein Umriss, den es ohne --umriss nicht gibt.
             placement.inkAlongEdges(image) shouldBe 0
             // Die Ecken des Platzes der Marke an ihrer Markenlage.
-            val marke = placement.markeOnKuvert(MARKE_WIDTH_MM, MARKE_HEIGHT_MM, Zone.LESEZONE)
+            val marke =
+                placement
+                    .place(
+                        MarkeSize(MARKE_WIDTH_MM, MARKE_HEIGHT_MM),
+                        Zone.LESEZONE,
+                    ).shouldBeInstanceOf<MarkePlacement.Placed>()
+                    .onKuvert
             listOf(marke.minX to marke.minY, marke.maxX to marke.maxY).forEach { uv ->
                 image.inkNear(placement.pixel(image, uv.first, uv.second)) shouldBe true
             }

@@ -1,6 +1,8 @@
 package de.fluchitconsulting.kuvertdruck
 
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkePlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkeSize
 import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.rendering.ImageType
@@ -11,13 +13,12 @@ import java.awt.geom.Point2D
 private const val INK_BELOW = 160
 
 /**
- * In welcher Zone eine Marke der Größe [sizeMm] (Breite to Höhe) auf der [page]-ten Druckseite (ab 0) sitzt: die
+ * In welcher Zone eine Marke der Größe [size] auf der [page]-ten Druckseite (ab 0) sitzt: die
  * Mitte dessen, was gedruckt wird, aufs Kuvert zurückgerechnet. Null, wenn sie in keiner oder in beiden läge.
  */
-fun zoneOnPage(pdf: ByteArray, page: Int, placement: KuvertPlacement, sizeMm: Pair<Double, Double>): Zone? {
+fun zoneOnPage(pdf: ByteArray, page: Int, placement: KuvertPlacement, size: MarkeSize): Zone? {
     val onKuvert = placement.toPage().inverseTransform(inkCentre(pdf, page), null)
-    val (width, height) = sizeMm
-    return Zone.entries.singleOrNull { placement.markeOnKuvert(width, height, it).contains(onKuvert) }
+    return Zone.entries.singleOrNull { (placement.place(size, it) as? MarkePlacement.Placed)?.onKuvert?.contains(onKuvert) == true }
 }
 
 /** Die Mitte der bedruckten Fläche in PDF-Punkten, Ursprung unten links; bei 72 dpi ist ein Pixel ein Punkt. */
