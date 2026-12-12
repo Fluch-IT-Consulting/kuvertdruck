@@ -6,6 +6,7 @@ import de.fluchitconsulting.kuvertdruck.bogen.TestBogen
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkeSize
 import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
@@ -41,10 +42,11 @@ fun workspace(directory: Path): Environment {
 private val workspaceDl = KuvertPlacement(Kuvertformat.BUILT_IN.first { it.name == "DL" }, Einzug.RIGHT)
 
 /** Erst die Marke mit Anschrift, dann die ohne, wie [TestBogen.mixed]. */
-private val mixedSizes = listOf(90.0 to 47.0, OhneAnschriftGeometry.MARKE_WIDTH_MM to OhneAnschriftGeometry.MARKE_HEIGHT_MM)
+private val mixedSizes =
+    listOf(MarkeSize(90.0, 47.0), MarkeSize(OhneAnschriftGeometry.MARKE_WIDTH_MM, OhneAnschriftGeometry.MARKE_HEIGHT_MM))
 
 /** Die Zonen, in denen die Marken auf den Druckseiten sitzen; [sizes] in derselben Reihenfolge. */
-private fun Path.zones(sizes: List<Pair<Double, Double>>): List<Zone?> {
+private fun Path.zones(sizes: List<MarkeSize>): List<Zone?> {
     val pdf = readBytes()
     return sizes.mapIndexed { page, size -> zoneOnPage(pdf, page, workspaceDl, size) }
 }

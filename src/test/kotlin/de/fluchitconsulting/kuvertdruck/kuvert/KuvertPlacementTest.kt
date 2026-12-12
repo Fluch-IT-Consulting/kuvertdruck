@@ -2,10 +2,11 @@ package de.fluchitconsulting.kuvertdruck.kuvert
 
 import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.datatest.withData
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.bind
 import io.kotest.property.arbitrary.choice
@@ -36,9 +37,17 @@ private val millimetres = finite(-5.0, 5.0)
 private val placements: Arb<KuvertPlacement> =
     Arb
         .bind(formats, Arb.enum<Einzug>()) { format, einzug -> KuvertPlacement(format, einzug) }
-        .filter { it.trayWidthMm <= MAX_TRAY_WIDTH_MM }
+        .filter { it.trayProblem() == null }
 
 private fun AffineTransform.at(u: Double, v: Double): Point2D = transform(Point2D.Double(u, v), null)
+
+private val MIT_ANSCHRIFT = MarkeSize(90.0, 47.0)
+
+private fun KuvertPlacement.placed(size: MarkeSize, zone: Zone? = null): MarkePlacement.Placed =
+    place(size, zone).shouldBeInstanceOf<MarkePlacement.Placed>()
+
+private fun KuvertPlacement.problems(size: MarkeSize, zone: Zone? = null): List<PlacementProblem> =
+    place(size, zone).shouldBeInstanceOf<MarkePlacement.Rejected>().problems
 
 /** Die Mitte der Kante, die zuerst in den Drucker geht, in Kuvertkoordinaten. */
 private fun KuvertPlacement.leadingEdgeCentre(): Pair<Double, Double> {
@@ -56,7 +65,7 @@ class KuvertPlacementTest : FunSpec({
 
     test("die Marke liegt in beiden Zonen ganz auf dem Kuvert und das Kuvert ganz auf der Seite") {
         checkAll(placements) { placement ->
-            Zone.entries.forEach { zone -> placement.problems(90.0, 47.0, zone).shouldBeEmpty() }
+            Zone.entries.forEach { zone -> placement.place(MIT_ANSCHRIFT, zone).shouldBeInstanceOf<MarkePlacement.Placed>() }
         }
     }
 
@@ -105,7 +114,7 @@ class KuvertPlacementTest : FunSpec({
     test("die Markenlage misst vom rechten und vom oberen Rand") {
         val dl = Kuvertformat.BUILT_IN.first { it.name == "DL" }
 
-        val marke = KuvertPlacement(dl, Einzug.RIGHT).markeOnKuvert(90.0, 47.0, Zone.LESEZONE)
+        val marke = KuvertPlacement(dl, Einzug.RIGHT).placed(MIT_ANSCHRIFT, Zone.LESEZONE).onKuvert
 
         (dl.widthMm - marke.maxX) shouldBe (20.0 plusOrMinus EPSILON)
         marke.minY shouldBe (43.0 plusOrMinus EPSILON)
@@ -113,19 +122,45 @@ class KuvertPlacementTest : FunSpec({
 
     test("in der Frankierzone sitzt die Marke auf jedem Kuvertformat 10 mm von rechts und 5 mm von oben") {
         checkAll(placements, finite(20.0, 90.0), finite(20.0, 47.0)) { placement, width, height ->
-            val marke = placement.markeOnKuvert(width, height, Zone.FRANKIERZONE)
+            val marke = placement.placed(MarkeSize(width, height), Zone.FRANKIERZONE).onKuvert
 
             (placement.format.widthMm - marke.maxX) shouldBe (10.0 plusOrMinus EPSILON)
             marke.minY shouldBe (5.0 plusOrMinus EPSILON)
         }
     }
 
-    test("in die Frankierzone passt eine Marke bis genau 74 × 40 mm") {
-        fitsFrankierzone(74.0, 40.0) shouldBe true
-        fitsFrankierzone(40.0, 35.0) shouldBe true
-        fitsFrankierzone(74.1, 40.0) shouldBe false
-        fitsFrankierzone(74.0, 40.1) shouldBe false
-        fitsFrankierzone(90.0, 47.0) shouldBe false
+    context("ohne Zone kommt eine Marke, die bis genau 74 × 40 mm groß ist, in die Frankierzone, jede andere in die Lesezone") {
+        val dl = KuvertPlacement(Kuvertformat.BUILT_IN.first { it.name == "DL" }, Einzug.RIGHT)
+        withData(
+            nameFn = { (size, zone) -> "${size.widthMm} × ${size.heightMm} mm: ${zone.description}" },
+            MarkeSize(74.0, 40.0) to Zone.FRANKIERZONE,
+            MarkeSize(40.0, 35.0) to Zone.FRANKIERZONE,
+            MarkeSize(74.1, 40.0) to Zone.LESEZONE,
+            MarkeSize(74.0, 40.1) to Zone.LESEZONE,
+            MIT_ANSCHRIFT to Zone.LESEZONE,
+        ) { (size, zone) ->
+            dl.placed(size).zone shouldBe zone
+        }
+    }
+
+    test("eine Zone überschreibt die, die die Größe vorgibt") {
+        checkAll(placements, Arb.enum<Zone>()) { placement, zone ->
+            placement.placed(MarkeSize(40.0, 35.0), zone).zone shouldBe zone
+            placement.placed(MIT_ANSCHRIFT, zone).zone shouldBe zone
+        }
+    }
+
+    test("die Marke landet ungespiegelt und 1:1 an ihrem Platz auf dem Kuvert") {
+        checkAll(placements, Arb.enum<Zone>()) { placement, zone ->
+            val placed = placement.placed(MIT_ANSCHRIFT, zone)
+            val t = placed.toPage()
+            val kuvert = placement.toPage()
+
+            // Links oben auf der Marke ist links oben an ihrem Platz, rechts unten ist rechts unten: nichts gespiegelt.
+            t.at(0.0, 0.0).distance(kuvert.at(placed.onKuvert.minX, placed.onKuvert.minY)) shouldBe (0.0 plusOrMinus EPSILON)
+            t.at(90.0, 47.0).distance(kuvert.at(placed.onKuvert.maxX, placed.onKuvert.maxY)) shouldBe (0.0 plusOrMinus EPSILON)
+            t.determinant shouldBe (kuvert.determinant plusOrMinus EPSILON)
+        }
     }
 
     test("ein DL mit der langen Kante voraus passt nicht ins Fach") {
@@ -149,7 +184,7 @@ class KuvertPlacementTest : FunSpec({
     test("eine Marke, die nicht aufs Kuvert passt, ist ein Problem") {
         val small = Kuvertformat("Klein", 100.0, 60.0, Markenlage(20.0, 20.0))
 
-        val problem = KuvertPlacement(small, Einzug.RIGHT).problems(90.0, 47.0, Zone.LESEZONE).single()
+        val problem = KuvertPlacement(small, Einzug.RIGHT).problems(MIT_ANSCHRIFT).single()
 
         problem shouldBe PlacementProblem.MarkeOffKuvert(small, Zone.LESEZONE, 90.0, 47.0)
         problem.message shouldContain "passt in der Lesezone mit der Markenlage 20 mm von rechts, 20 mm von oben nicht auf"
@@ -158,7 +193,7 @@ class KuvertPlacementTest : FunSpec({
     test("ein Versatz, der die Marke von der Seite schiebt, ist ein Problem") {
         val c6 = Kuvertformat.BUILT_IN.first { it.name == "C6" }
 
-        val problems = KuvertPlacement(c6, Einzug.TOP, Versatz(xMm = 60.0)).problems(90.0, 47.0, Zone.LESEZONE)
+        val problems = KuvertPlacement(c6, Einzug.TOP, Versatz(xMm = 60.0)).problems(MIT_ANSCHRIFT)
 
         problems shouldBe listOf(PlacementProblem.MarkeOffPage)
         problems.single().message shouldContain "außerhalb der A4-Seite"

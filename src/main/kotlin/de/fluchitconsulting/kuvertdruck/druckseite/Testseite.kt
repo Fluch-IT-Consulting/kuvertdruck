@@ -4,6 +4,8 @@ import de.fluchitconsulting.kuvertdruck.kuvert.FRAME_INSET_MM
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.MARKE_HEIGHT_MM
 import de.fluchitconsulting.kuvertdruck.kuvert.MARKE_WIDTH_MM
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkePlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkeSize
 import de.fluchitconsulting.kuvertdruck.kuvert.Zone
 import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import de.fluchitconsulting.kuvertdruck.units.formatMm
@@ -34,7 +36,9 @@ fun testseite(placement: KuvertPlacement, outline: Boolean): ByteArray =
             val kuvert = Rectangle2D.Double(0.0, 0.0, format.widthMm, format.heightMm)
             if (outline) canvas.dashedRect(kuvert)
             canvas.frame(kuvert)
-            canvas.markePlace(placement.markeOnKuvert(MARKE_WIDTH_MM, MARKE_HEIGHT_MM, Zone.LESEZONE))
+            // Passt die Marke nicht, bleibt ihr Platz weg; zum Einmessen genügt der Rahmen.
+            (placement.place(MarkeSize(MARKE_WIDTH_MM, MARKE_HEIGHT_MM), Zone.LESEZONE) as? MarkePlacement.Placed)
+                ?.let { canvas.markePlace(it.onKuvert) }
             canvas.instructions(placement, outline)
         }
         ByteArrayOutputStream().also { document.save(it) }.toByteArray()

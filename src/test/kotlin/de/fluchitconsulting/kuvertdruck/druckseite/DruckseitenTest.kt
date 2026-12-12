@@ -9,8 +9,11 @@ import de.fluchitconsulting.kuvertdruck.bogen.testEmpfaenger
 import de.fluchitconsulting.kuvertdruck.kuvert.Einzug
 import de.fluchitconsulting.kuvertdruck.kuvert.KuvertPlacement
 import de.fluchitconsulting.kuvertdruck.kuvert.Kuvertformat
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkePlacement
+import de.fluchitconsulting.kuvertdruck.kuvert.MarkeSize
 import de.fluchitconsulting.kuvertdruck.kuvert.Markenlage
 import de.fluchitconsulting.kuvertdruck.kuvert.Zone
+import de.fluchitconsulting.kuvertdruck.units.PT_PER_MM
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
@@ -18,13 +21,13 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.common.PDRectangle
 import org.apache.pdfbox.rendering.PDFRenderer
 import java.awt.Rectangle
 import java.awt.geom.AffineTransform
-import java.awt.geom.Point2D
 import java.awt.geom.Rectangle2D
 import java.awt.image.BufferedImage
 
@@ -44,6 +47,26 @@ private val MIT = Markenart.MIT_ANSCHRIFT
 private val OHNE = Markenart.OHNE_ANSCHRIFT
 
 private fun Marke.bounds() = Rectangle2D.Double(left, bottom, width, height)
+
+/** Die linke, rechte, obere und untere Hälfte der Marke in Bogenkoordinaten. */
+private fun Marke.halves() =
+    listOf(
+        Rectangle2D.Double(left, bottom, width / 2, height),
+        Rectangle2D.Double(left + width / 2, bottom, width / 2, height),
+        Rectangle2D.Double(left, bottom + height / 2, width, height / 2),
+        Rectangle2D.Double(left, bottom, width, height / 2),
+    )
+
+/**
+ * Bogenkoordinaten → Seitenkoordinaten der Druckseite, wie die Marke in der [zone] liegen muss: der Schritt vom Bogen
+ * zur Marke hier gerechnet, der Platz auf dem Kuvert von [KuvertPlacement.place].
+ */
+private fun Marke.toPage(placement: KuvertPlacement, zone: Zone? = null): AffineTransform {
+    val k = PT_PER_MM
+    val bogenToMarke = AffineTransform(1 / k, 0.0, 0.0, -1 / k, -left / k, top / k)
+    val placed = placement.place(MarkeSize(widthMm, heightMm), zone).shouldBeInstanceOf<MarkePlacement.Placed>()
+    return placed.toPage().apply { concatenate(bogenToMarke) }
+}
 
 private fun PDDocument.render(page: Int = 0): BufferedImage = PDFRenderer(this).renderImageWithDPI(page, DPI)
 
@@ -75,13 +98,6 @@ private fun BufferedImage.inkOutside(area: Rectangle): Int {
     return (0 until width).sumOf { x -> (0 until height).count { y -> !grown.contains(x, y) && inked(x, y) } }
 }
 
-private fun AffineTransform.at(x: Double, y: Double): Point2D = transform(Point2D.Double(x, y), null)
-
-private fun Point2D.shouldBeAt(expected: Point2D) {
-    x shouldBe (expected.x plusOrMinus 1e-6)
-    y shouldBe (expected.y plusOrMinus 1e-6)
-}
-
 private fun Druckseiten.load(): PDDocument = Loader.loadPDF(pdf)
 
 class DruckseitenTest : FunSpec({
@@ -109,14 +125,13 @@ class DruckseitenTest : FunSpec({
         ) { (art, placement) ->
             val bogen = bogenArten.getValue(art)
             val marke = bogen.load().use { findMarken(it).single() }
-            val zone = Markenart.of(marke).zone
             // Ohne Schnittmarken gerendert zählt nur der Inhalt, und zwar bis an die Kanten der Marke.
             val onBogen = bogen.withoutCrosses().load().use { it.render().inkInside(pixels(marke.bounds())) }
 
             druckseitenOf(bogen, placement).load().use { druckseiten ->
                 druckseiten.numberOfPages shouldBe 1
                 val image = druckseiten.render()
-                val area = pixels(bogenToPage(marke, placement, zone).createTransformedShape(marke.bounds()).bounds2D)
+                val area = pixels(marke.toPage(placement).createTransformedShape(marke.bounds()).bounds2D)
 
                 onBogen shouldBeGreaterThan 1_000_000L
                 // Die Kantenglättung verschiebt die Summe um bis zu 2,5 %; der Beschnitt um die Armlänge nahm 22 % (#31).
@@ -134,25 +149,25 @@ class DruckseitenTest : FunSpec({
         }
     }
 
-    context("die Ecken der Marke landen dort, wo sie in Leserichtung auf dem Kuvert sitzen") {
+    context("die Marke steht auf der Druckseite in Leserichtung, nichts ist gespiegelt") {
         withData(
             nameFn = { it.description },
             Einzug.entries.toList(),
         ) { einzug ->
             val placement = KuvertPlacement(c6, einzug)
-            val marke =
-                TestBogen
-                    .registered()
-                    .load()
-                    .use { findMarken(it) }
-                    .single()
-            val onKuvert = placement.markeOnKuvert(marke.widthMm, marke.heightMm, Zone.LESEZONE)
-            val t = bogenToPage(marke, placement, Zone.LESEZONE)
+            val bogen = TestBogen.registered()
+            val marke = bogen.load().use { findMarken(it).single() }
+            val onBogen = bogen.withoutCrosses().load().use { it.render() }
 
-            // Links oben auf dem Bogen ist links oben auf dem Kuvert, rechts unten ist rechts unten: nichts gespiegelt.
-            t.at(marke.left, marke.top).shouldBeAt(placement.toPage().at(onKuvert.minX, onKuvert.minY))
-            t.at(marke.right, marke.bottom).shouldBeAt(placement.toPage().at(onKuvert.maxX, onKuvert.maxY))
-            t.determinant shouldBe (1.0 plusOrMinus 1e-9)
+            druckseitenOf(bogen, placement).load().use { druckseiten ->
+                val image = druckseiten.render()
+                // Jede Hälfte trägt anderes; gespiegelt oder gedreht läge eine dort, wo die gegenüberliegende hingehört.
+                marke.halves().forEach { half ->
+                    val expected = onBogen.inkInside(pixels(half)).toDouble()
+                    val actual = image.inkInside(pixels(marke.toPage(placement).createTransformedShape(half).bounds2D))
+                    actual.toDouble() shouldBe (expected plusOrMinus expected * 0.03)
+                }
+            }
         }
     }
 
@@ -164,7 +179,7 @@ class DruckseitenTest : FunSpec({
                 val marke = findMarken(document).single()
                 druckseitenOf(bogen, placement).load().use { pages ->
                     val image = pages.render()
-                    val area = pixels(bogenToPage(marke, placement, Zone.LESEZONE).createTransformedShape(marke.content).bounds2D)
+                    val area = pixels(marke.toPage(placement, Zone.LESEZONE).createTransformedShape(marke.content).bounds2D)
                     image.inkInside(area) to image.inkOutside(area)
                 }
             }
@@ -194,7 +209,7 @@ class DruckseitenTest : FunSpec({
     fun Druckseiten.shouldShowIn(page: Int, marke: Marke, placement: KuvertPlacement, zone: Zone) =
         load().use { druckseiten ->
             val image = druckseiten.render(page)
-            val area = pixels(bogenToPage(marke, placement, zone).createTransformedShape(marke.content).bounds2D)
+            val area = pixels(marke.toPage(placement, zone).createTransformedShape(marke.content).bounds2D)
             image.inkInside(area) shouldBeGreaterThan 100_000L
             image.inkOutside(area) shouldBe 0
         }

@@ -21,7 +21,10 @@ private const val PAGE_TOLERANCE = 0.01
  */
 data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val versatz: Versatz = Versatz()) {
     /** Die Breite quer zum Einzug, also auf der Druckseite von links nach rechts. */
-    val trayWidthMm: Double get() = if (einzug.shortEdgeLeads) format.heightMm else format.widthMm
+    private val trayWidthMm: Double get() = if (einzug.shortEdgeLeads) format.heightMm else format.widthMm
+
+    /** Die Länge in Einzugsrichtung, also auf der Druckseite von oben nach unten. */
+    private val feedLengthMm: Double get() = if (einzug.shortEdgeLeads) format.widthMm else format.heightMm
 
     /** Kuvertkoordinaten in mm → Seitenkoordinaten der A4-Seite in PDF-Punkten, mit dem Ursprung unten links. */
     fun toPage(): AffineTransform {
@@ -42,23 +45,16 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
         return transform
     }
 
-    /** Wo eine Marke dieser Größe nach der Markenlage der [zone] auf dem Kuvert sitzt, in Kuvertkoordinaten. */
-    fun markeOnKuvert(widthMm: Double, heightMm: Double, zone: Zone): Rectangle2D.Double {
-        val markenlage = format.markenlageIn(zone)
-        return Rectangle2D.Double(format.widthMm - markenlage.rightMm - widthMm, markenlage.topMm, widthMm, heightMm)
-    }
-
     /**
-     * Was eine Druckseite mit einer Marke dieser Größe verhindert; leer, wenn sie geht. Ob das Kuvert ins Fach passt,
-     * sagt [trayProblem].
+     * Wo eine Marke dieser [size] auf dem Kuvert sitzt: in der [zone], ohne die Angabe in der, die ihre Größe vorgibt
+     * (ADR-0007). Ob das Kuvert ins Fach passt, sagt [trayProblem].
      */
-    fun problems(widthMm: Double, heightMm: Double, zone: Zone): List<PlacementProblem> {
-        val marke = markeOnKuvert(widthMm, heightMm, zone)
-        return listOfNotNull(markeOffKuvert(marke, zone), markeOffPage(marke))
+    fun place(size: MarkeSize, zone: Zone? = null): MarkePlacement {
+        val chosen = zone ?: Zone.forSize(size)
+        val onKuvert = markeOnKuvert(size, chosen)
+        val problems = listOfNotNull(markeOffKuvert(onKuvert, chosen), markeOffPage(onKuvert))
+        return if (problems.isEmpty()) MarkePlacement.Placed(chosen, onKuvert, toPage()) else MarkePlacement.Rejected(problems)
     }
-
-    /** Die Länge in Einzugsrichtung, also auf der Druckseite von oben nach unten. */
-    val feedLengthMm: Double get() = if (einzug.shortEdgeLeads) format.widthMm else format.heightMm
 
     /** Ob das Kuvert mit diesem Einzug ins Fach und auf die A4-Seite passt; null, wenn ja. */
     fun trayProblem(): PlacementProblem? =
@@ -67,6 +63,11 @@ data class KuvertPlacement(val format: Kuvertformat, val einzug: Einzug, val ver
             feedLengthMm > A4_HEIGHT_MM -> PlacementProblem.LongerThanPage(format, einzug, feedLengthMm)
             else -> null
         }
+
+    private fun markeOnKuvert(size: MarkeSize, zone: Zone): Rectangle2D {
+        val markenlage = format.markenlageIn(zone)
+        return Rectangle2D.Double(format.widthMm - markenlage.rightMm - size.widthMm, markenlage.topMm, size.widthMm, size.heightMm)
+    }
 
     private fun markeOffKuvert(marke: Rectangle2D, zone: Zone): PlacementProblem? =
         if (Rectangle2D.Double(0.0, 0.0, format.widthMm, format.heightMm).contains(marke)) {
